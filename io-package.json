@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "valheim",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "titleLang": {
       "en": "Valheim",
       "de": "Valheim"
@@ -61,6 +61,7 @@
     "mumbotUrl": "http://127.0.0.1:8080",
     "mumbotKey": "",
     "defaultChannel": "",
+    "manualChannel": "",
     "minimumGap": 5,
     "rules": []
   },

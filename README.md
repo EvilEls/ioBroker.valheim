@@ -4,7 +4,7 @@ An ioBroker adapter for Valheim dedicated server status, player and world events
 
 The adapter reads the local Docker container `valheim`, turns selected messages into structured ioBroker events, and shows recent Docker output in Admin. Posting rules send formatted events through [mumbot](https://github.com/Mumcord/mumbot) to a Mumble channel.
 
-> **Status:** Version 0.1.0 has been installed in a live ioBroker Admin and successfully shows Docker logs. Version 0.1.1 adds a bilingual Admin interface and checks the game readiness marker independently of the log window. The player-event parser has been checked against a Steam login, death, respawn, and logout captured from a running server. State writes and the Mumbot HTTP exchange have automated tests. Live Mumble posting still needs a smoke test.
+> **Status:** The adapter has been installed in a live ioBroker Admin and successfully shows Docker logs. Version 0.1.1 adds a bilingual Admin interface and an independent game-readiness check. Version 0.1.2 adds a Mumbot connection test and an explicit manual channel ID. The player-event parser has been checked against a real Steam session, and state writes and the Mumbot HTTP exchange have automated tests. Live Mumble posting still needs a smoke test.
 
 ## Features
 
@@ -75,9 +75,10 @@ A manually configured name is used for Mumble messages. The event keeps the obse
 Run [mumbot in webhook mode](https://github.com/Mumcord/mumbot/blob/main/docs/webhook.md) and give its API key access to the target channels. In the adapter settings:
 
 1. Enter and save the base URL and API key. The default URL is `http://127.0.0.1:8080`. Use HTTPS for a remote endpoint.
-2. Select the default channel from Mumbot, or enter its numeric ID. Save again and use the test button to check delivery.
-3. Add a row for each event and channel you want to notify. Leave the channel blank to use the default. Set an optional delay per row and a minimum interval between messages to each channel.
-4. Enable automatic posting.
+2. Click **Check connection and channels** to test the saved endpoint without posting. If Mumbot runs in a container on another machine, its API port must be reachable from the ioBroker host. An in-container `/health` check alone only verifies the bot locally.
+3. Select the default channel from Mumbot, or use the manual channel ID field to override the selection. Save again and use the test button to check delivery.
+4. Add a row for each event and channel you want to notify. Leave the channel blank to use the default. Set an optional delay per row and a minimum interval between messages to each channel.
+5. Enable automatic posting.
 
 For example, set `player.joined` to a 15-second delay in the Valheim channel and route `world.save_failed` to an admin channel immediately. A delayed join is cancelled when the adapter observes its matching leave before sending. Allow for the polling interval when setting that delay. Failed POST requests are shown under **Mumble** in the dashboard. The pending queue lives in memory and is cleared when the adapter restarts.
 

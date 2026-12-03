@@ -131,15 +131,26 @@ test('Mumbot builds the documented HTTP requests with key, channel ID and JSON',
     assert.deepEqual(post, { channel: 7, message: 'Event' });
 });
 
+test('Mumbot distinguishes an unreachable port from rejected credentials', async () => {
+    const url = 'http://127.0.0.1:8080';
+    const offline = new Mumbot(url, 'fixture-key', async () => {
+        throw new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } });
+    });
+    await assert.rejects(offline.channels(), /Docker-Portfreigabe.*ECONNREFUSED/);
+    const rejected = new Mumbot(url, 'fixture-key', async () => new Response(null, { status: 401 }));
+    await assert.rejects(rejected.channels(), /HTTP 401.*API-Schlüssel/);
+});
+
 test('adapter polls, writes target and own states, preserves manual names, and keeps raw HTML escaped', async t => {
     const store = new Map();
     const writes = [];
+    const warnings = [];
     class MockAdapter extends EventEmitter {
         constructor() {
             super();
             this.namespace = 'valheim.0';
             this.config = { ...meta.native, players: [{ steamId, characterName: 'Freya' }] };
-            this.log = { error: assert.fail };
+            this.log = { error: assert.fail, warn: message => warnings.push(message) };
         }
         async getStateAsync(id) { return { val: store.get(id) }; }
         async setStateAsync(id, value) { store.set(id, value); }
@@ -202,4 +213,30 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     await instance.poll();
     assert.equal(store.get('info.gameReady'), true);
     assert.equal(writes.length, 3);
+
+    instance.config.mumbotKey = 'fixture-key';
+    instance.config.defaultChannel = '7';
+    instance.config.manualChannel = '42';
+    let response;
+    let post;
+    let offline = true;
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+        if (offline) throw new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } });
+        if (url.pathname === '/channels') return Response.json({ channels: [{ id: 7, name: 'Valheim' }] });
+        post = JSON.parse(options.body);
+        return Response.json({ delivered: true });
+    });
+    const admin = command => instance.onAdminMessage({ command, from: 'test', callback: data => { response = data; } });
+    await admin('channels');
+    assert.deepEqual(response, []);
+    assert.match(store.get('info.lastMumbleError'), /ECONNREFUSED/);
+    await admin('checkMumbot');
+    assert.match(response.error, /ECONNREFUSED/);
+    assert.equal(warnings.length, 1);
+    offline = false;
+    await admin('checkMumbot');
+    assert.equal(response.result, 'Valheim (#7)');
+    assert.equal(store.get('info.lastMumbleError'), '');
+    await admin('testPost');
+    assert.equal(post.channel, 42);
 });

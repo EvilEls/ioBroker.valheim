@@ -105,10 +105,15 @@
         },
         "defaultChannel": {
           "type": "selectSendTo",
-          "label": "Default channel (or numeric channel ID)",
+          "label": "Default channel",
           "command": "channels",
-          "manual": true,
-          "sm": 8
+          "manual": false,
+          "sm": 6
+        },
+        "manualChannel": {
+          "type": "text",
+          "label": "Manual channel ID (overrides the default)",
+          "sm": 6
         },
         "minimumGap": {
           "type": "number",
@@ -123,6 +128,22 @@
           "command": "testPost",
           "label": "Send a test message to the saved default channel",
           "variant": "outlined",
+          "sm": 6
+        },
+        "_check": {
+          "type": "sendTo",
+          "command": "checkMumbot",
+          "label": "Check connection and channels",
+          "variant": "outlined",
+          "showProcess": true,
+          "sm": 6
+        },
+        "_mumbleDiagnostic": {
+          "type": "state",
+          "label": "Mumbot error",
+          "oid": "info.lastMumbleError",
+          "control": "text",
+          "readOnly": true,
           "sm": 12
         },
         "rules": {

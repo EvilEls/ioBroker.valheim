@@ -4,7 +4,7 @@ const { randomUUID } = require('node:crypto');
 const { Adapter } = require('@iobroker/adapter-core');
 const { readDocker, LogCursor, normalizeTimestamp } = require('./lib/docker');
 const { EventReader } = require('./lib/events');
-const { Mumbot, PostingQueue, boundedSeconds } = require('./lib/mumble');
+const { Mumbot, PostingQueue, boundedSeconds, defaultChannel } = require('./lib/mumble');
 
 const defaultEventState = '0_userdata.0.Valheim.lastEvent';
 const defaultSaveState = '0_userdata.0.Valheim.lastSuccessfulSave';
@@ -89,7 +89,7 @@ class ValheimAdapter extends Adapter {
         if (this.config.mumbleEnabled) {
             try {
                 this.mumbot = new Mumbot(this.config.mumbotUrl, this.config.mumbotKey);
-                this.posting = new PostingQueue(this.config.defaultChannel, this.config.rules, this.config.minimumGap);
+                this.posting = new PostingQueue(defaultChannel(this.config), this.config.rules, this.config.minimumGap);
             } catch (error) {
                 configErrors.push(error.message);
             }
@@ -281,11 +281,20 @@ class ValheimAdapter extends Adapter {
         try {
             switch (message.command) {
                 case 'channels':
-                    response = await new Mumbot(this.config.mumbotUrl, this.config.mumbotKey).channels();
+                case 'checkMumbot': {
+                    const channels = await new Mumbot(this.config.mumbotUrl, this.config.mumbotKey).channels();
+                    if (!channels.length) {
+                        throw new Error('Mumbot ist erreichbar, liefert aber keine Kanäle. Verbindung und channels in bot.toml prüfen.');
+                    }
+                    await this.setMumbleDiagnostic('');
+                    response = message.command === 'channels'
+                        ? channels : { result: channels.map(channel => channel.label).join(', ') };
                     break;
+                }
                 case 'testPost':
                     await new Mumbot(this.config.mumbotUrl, this.config.mumbotKey)
-                        .post(this.config.defaultChannel, 'Valheim-Adapter: Testmeldung aus ioBroker.');
+                        .post(defaultChannel(this.config), 'Valheim-Adapter: Testmeldung aus ioBroker.');
+                    await this.setMumbleDiagnostic('');
                     response = { result: 'Testmeldung wurde angenommen.' };
                     break;
                 case 'importPlayers': {
@@ -301,9 +310,22 @@ class ValheimAdapter extends Adapter {
                 default: return;
             }
         } catch (error) {
+            if (['channels', 'checkMumbot', 'testPost'].includes(message.command)) {
+                await this.setMumbleDiagnostic(error.message);
+            }
             response = message.command === 'channels' ? [] : { error: error.message };
         }
         this.sendTo(message.from, message.command, response, message.callback);
+    }
+
+    async setMumbleDiagnostic(error) {
+        if (error && error !== this.lastMumbleError) this.log.warn(error);
+        this.lastMumbleError = error;
+        try {
+            await this.setStateChangedAsync('info.lastMumbleError', error, true);
+        } catch (stateError) {
+            this.log.warn(`Mumbot-Diagnose konnte nicht gespeichert werden: ${stateError.message}`);
+        }
     }
 }
 
