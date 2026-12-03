@@ -51,5 +51,12 @@
   "Docker / states": "Docker / States",
   "Configuration": "Konfiguration",
   "Recent parsed events": "Letzte erkannte Ereignisse",
-  "Recent Docker log lines": "Letzte Docker-Logzeilen"
+  "Recent Docker log lines": "Letzte Docker-Logzeilen",
+  "Message templates": "Nachrichtenvorlagen",
+  "Save templates to use them for automatic posts. Empty fields use the English default. Markdown is supported.": "Vorlagen speichern, damit automatische Posts sie verwenden. Leere Felder verwenden den englischen Standard. Markdown wird unterstützt.",
+  "Test message": "Testmeldung",
+  "Available placeholder: {{player}}": "Verfügbarer Platzhalter: {{player}}",
+  "Available placeholders: {{eventName}}, {{eventId}}": "Verfügbare Platzhalter: {{eventName}}, {{eventId}}",
+  "Available placeholder: {{durationMs}} (when reported)": "Verfügbarer Platzhalter: {{durationMs}} (wenn im Log vorhanden)",
+  "Available placeholders: {{version}}, {{networkVersion}}": "Verfügbare Platzhalter: {{version}}, {{networkVersion}}"
 }

@@ -4,7 +4,8 @@ const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const Module = require('node:module');
 const test = require('node:test');
-const { EventReader, eventLabels, renderMessage } = require('../lib/events');
+const { EventReader, eventLabels } = require('../lib/events');
+const { renderMessage, templateFields } = require('../lib/messageTemplates');
 const { Mumbot, PostingQueue } = require('../lib/mumble');
 const docker = require('../lib/docker');
 const meta = require('../io-package.json');
@@ -80,7 +81,7 @@ test('repeated Docker snapshots append new lines without replaying identical tim
 test('the Admin settings and dashboard text have translations in both languages', () => {
     const english = require('../admin/i18n/en/translations.json');
     const german = require('../admin/i18n/de/translations.json');
-    const keys = new Set(['label', 'title', 'trueText', 'falseText', 'validatorErrorText', 'placeholder']);
+    const keys = new Set(['label', 'title', 'help', 'trueText', 'falseText', 'validatorErrorText', 'placeholder']);
     const visit = value => {
         for (const [key, entry] of Object.entries(value)) {
             if (keys.has(key) && typeof entry === 'string') {
@@ -107,10 +108,10 @@ test('delays, cancellation and minimum gaps apply per Mumble channel', () => {
     queue.add({ type: 'player.left', player: 'Jarl', sessionId: 'other' }, 3000);
     queue.add({ type: 'world.save_failed' }, 3000);
     assert.deepEqual(queue.take(3000), {
-        channel: 7, message: '**Klotz** hat Valheim verlassen · `LEAVE`', due: 3000, sessionId: undefined,
+        channel: 7, message: '**Klotz** left Valheim · `LEAVE`', due: 3000, sessionId: undefined,
     });
     assert.deepEqual(queue.take(3000), {
-        channel: 8, message: '⚠️ **Valheim** konnte die Welt nicht speichern · `SAVE FAILED`',
+        channel: 8, message: '⚠️ **Valheim** could not save the world · `SAVE FAILED`',
         due: 3000, sessionId: undefined,
     });
     assert.equal(queue.take(7999), undefined);
@@ -119,18 +120,46 @@ test('delays, cancellation and minimum gaps apply per Mumble channel', () => {
 });
 
 test('all supported events use a bold name and a tag without turning player names into Markdown', () => {
-    const fields = { player: 'Freyja', eventName: 'Drachenangriff', version: '0.221.1', networkVersion: 40 };
+    const fields = {
+        player: 'Freyja', eventId: 'army_moder', eventName: 'Drachenangriff',
+        version: '0.221.1', networkVersion: 40,
+    };
     for (const type of Object.keys(eventLabels)) {
         const message = renderMessage({ ...fields, type });
         assert.match(message, /\*\*[^*]+\*\*.* · `[A-Z ]+`$/);
         assert.doesNotMatch(message, /[\r\n]/);
     }
-    assert.equal(renderMessage({ ...fields, type: 'player.respawned' }), '**Freyja** ist wieder da · `RESPAWN`');
-    assert.equal(renderMessage({ ...fields, type: 'world.random_event' }), '⚔️ **Drachenangriff** hat begonnen · `RAID`');
+    assert.equal(renderMessage({ ...fields, type: 'player.respawned' }), '**Freyja** is back · `RESPAWN`');
+    assert.equal(renderMessage({ ...fields, type: 'world.random_event' }), '⚔️ **Drake raid** has started · `RAID`');
     assert.equal(
         renderMessage({ ...fields, type: 'player.joined', displayName: 'Za**\nra*' }),
-        '**Za∗∗ ra∗** ist Valheim beigetreten · `JOIN`',
+        '**Za∗∗ ra∗** joined Valheim · `JOIN`',
     );
+});
+
+test('every message has an editor entry and saved overrides reach the posting queue', () => {
+    const settings = require('../admin/jsonConfig.json').items.messageTemplates.items;
+    assert.deepEqual(Object.keys(templateFields), [...Object.keys(eventLabels), 'adapter.test']);
+    for (const field of Object.values(templateFields)) {
+        assert.equal(settings[field].type, 'text');
+        assert.equal(settings[field].default, meta.native[field]);
+        assert.ok(settings[field].minRows >= 2);
+    }
+
+    const templates = {
+        templatePlayerJoined: '**{{ player }}** hat eingecheckt · `JOIN`',
+        templateWorldSaved: 'Saved in {{durationMs}} ms',
+        templateServerVersion: 'Server {{version}} / protocol {{networkVersion}}',
+        templatePlayerLeft: '   ',
+    };
+    const queue = new PostingQueue('7', [{ eventType: 'player.joined' }], 0, templates);
+    queue.add({ type: 'player.joined', player: 'Freyja', displayName: 'Freya' }, 1000);
+    assert.equal(queue.take(1000).message, '**Freya** hat eingecheckt · `JOIN`');
+    assert.equal(renderMessage({ type: 'world.saved', durationMs: 0 }, templates), 'Saved in 0 ms');
+    assert.equal(renderMessage({ type: 'server.version', version: '0.221.1', networkVersion: 40 }, templates),
+        'Server 0.221.1 / protocol 40');
+    assert.equal(renderMessage({ type: 'player.left', player: 'Freya' }, templates), '**Freya** left Valheim · `LEAVE`');
+    assert.equal(renderMessage({ type: 'world.random_event', eventId: 'new_raid' }), '⚔️ **new_raid** has started · `RAID`');
 });
 
 test('Mumbot builds the documented HTTP requests with key, channel ID and JSON', async () => {
@@ -261,7 +290,7 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     assert.equal(store.get('info.lastMumbleError'), '');
     await admin('testPost');
     assert.equal(post.channel, 42);
-    assert.equal(post.message, '**Valheim** hat eine Testmeldung aus ioBroker gesendet · `TEST`');
+    assert.equal(post.message, '**Valheim** sent a test message from ioBroker · `TEST`');
 
     const button = require('../admin/jsonConfig.json').items.mumble.items._test;
     const formPayload = form => JSON.parse(new Function('data', 'return `' + button.jsonData + '`;')(form));
@@ -270,6 +299,8 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     assert.equal(post.channel, 9);
     await admin('testPost', formPayload({ defaultChannel: '7', manualChannel: '#1' }));
     assert.equal(post.channel, 1);
+    await admin('testPost', formPayload({ defaultChannel: '7', templateTest: '**Hello** · `CUSTOM`\nSecond line' }));
+    assert.equal(post.message, '**Hello** · `CUSTOM`\nSecond line');
     await admin('testPost', formPayload({ defaultChannel: '1', manualChannel: '' }));
     assert.equal(post.channel, 1);
     await admin('testPost', formPayload({ defaultChannel: 0 }));

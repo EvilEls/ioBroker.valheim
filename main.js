@@ -3,7 +3,8 @@
 const { randomUUID } = require('node:crypto');
 const { Adapter } = require('@iobroker/adapter-core');
 const { readDocker, LogCursor, normalizeTimestamp } = require('./lib/docker');
-const { EventReader, renderMessage } = require('./lib/events');
+const { EventReader } = require('./lib/events');
+const { renderMessage } = require('./lib/messageTemplates');
 const { Mumbot, PostingQueue, boundedSeconds, defaultChannel } = require('./lib/mumble');
 
 const defaultEventState = '0_userdata.0.Valheim.lastEvent';
@@ -89,7 +90,8 @@ class ValheimAdapter extends Adapter {
         if (this.config.mumbleEnabled) {
             try {
                 this.mumbot = new Mumbot(this.config.mumbotUrl, this.config.mumbotKey);
-                this.posting = new PostingQueue(defaultChannel(this.config), this.config.rules, this.config.minimumGap);
+                this.posting = new PostingQueue(defaultChannel(this.config), this.config.rules,
+                    this.config.minimumGap, this.config);
             } catch (error) {
                 configErrors.push(error.message);
             }
@@ -295,8 +297,9 @@ class ValheimAdapter extends Adapter {
                     const form = message.message;
                     const target = form && Object.hasOwn(form, 'defaultChannel')
                         && Object.hasOwn(form, 'manualChannel') ? form : this.config;
+                    const templates = form && Object.hasOwn(form, 'templateTest') ? form : this.config;
                     await new Mumbot(this.config.mumbotUrl, this.config.mumbotKey)
-                        .post(defaultChannel(target), renderMessage({ type: 'adapter.test' }));
+                        .post(defaultChannel(target), renderMessage({ type: 'adapter.test' }, templates));
                     await this.setMumbleDiagnostic('');
                     response = { result: 'Testmeldung wurde angenommen.' };
                     break;

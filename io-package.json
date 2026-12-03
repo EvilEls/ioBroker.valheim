@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "valheim",
-    "version": "0.1.4",
+    "version": "0.1.5",
     "titleLang": {
       "en": "Valheim",
       "de": "Valheim"
@@ -63,7 +63,22 @@
     "defaultChannel": "",
     "manualChannel": "",
     "minimumGap": 5,
-    "rules": []
+    "rules": [],
+    "templatePlayerJoined": "**{{player}}** joined Valheim · `JOIN`",
+    "templatePlayerLeft": "**{{player}}** left Valheim · `LEAVE`",
+    "templatePlayerDied": "**{{player}}** died · `DEATH`",
+    "templatePlayerRespawned": "**{{player}}** is back · `RESPAWN`",
+    "templateWorldRandomEvent": "⚔️ **{{eventName}}** has started · `RAID`",
+    "templateWorldSaved": "**Valheim** saved the world · `SAVE`",
+    "templateWorldSaveFailed": "⚠️ **Valheim** could not save the world · `SAVE FAILED`",
+    "templateWorldLegacyLoaded": "**Valheim** loaded a legacy world · `WORLD`",
+    "templateServerVersion": "**Valheim** is running {{version}} (network version {{networkVersion}}) · `VERSION`",
+    "templateServerReady": "**Valheim** is ready · `READY`",
+    "templateServerRestarted": "**Valheim** is ready after restarting · `RESTART`",
+    "templateBackupStarted": "**Valheim** is creating a backup · `BACKUP START`",
+    "templateBackupFinished": "**Valheim** completed the backup · `BACKUP OK`",
+    "templateBackupFailed": "⚠️ **Valheim** could not complete the backup · `BACKUP FAILED`",
+    "templateTest": "**Valheim** sent a test message from ioBroker · `TEST`"
   },
   "encryptedNative": [
     "mumbotKey"

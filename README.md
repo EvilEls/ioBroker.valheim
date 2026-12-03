@@ -53,12 +53,23 @@ Open **Players** to see observed Steam IDs, character names, and last seen times
 
 For example, route **Player joined** to your Valheim channel after 15 seconds and **World save failed** to an admin channel immediately. If the adapter observes the player leaving before the delayed join is sent, it cancels that message. The pending queue lives in memory and clears when the adapter restarts.
 
-Messages use a bold player, raid, or server name and a short event tag. A raid or failure also has an icon.
+### Message templates
 
-> **Freya** ist Valheim beigetreten · `JOIN`  
-> **Freya** ist wieder da · `RESPAWN`  
-> ⚔️ **Drachenangriff** hat begonnen · `RAID`  
-> ⚠️ **Valheim** konnte die Welt nicht speichern · `SAVE FAILED`
+The **Message templates** tab has one editable template per event, including the test message. Defaults are English and use bold names and short event tags. Save your changes to use them for automatic posts. Clear an individual template to use its default again. The test button uses the test template currently in the form and the saved Mumbot credentials.
+
+> **Freya** joined Valheim · `JOIN`  
+> **Freya** is back · `RESPAWN`  
+> ⚔️ **Drake raid** has started · `RAID`  
+> ⚠️ **Valheim** could not save the world · `SAVE FAILED`
+
+In the editor, write `**{{player}}** joined Valheim` to make the name bold. Mumbot also supports inline code, lists, and line breaks. [Supported Markdown](https://github.com/Mumcord/mumbot/blob/main/docs/http-api.md#message-format)
+
+| Template | Placeholders |
+|---|---|
+| Player events | `{{player}}` |
+| Raid / random event | `{{eventName}}`, `{{eventId}}` |
+| Successful world save | `{{durationMs}}` when reported |
+| Server version | `{{version}}`, `{{networkVersion}}` |
 
 ### Backup completion
 

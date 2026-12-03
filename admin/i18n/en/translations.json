@@ -51,5 +51,12 @@
   "Docker / states": "Docker / states",
   "Configuration": "Configuration",
   "Recent parsed events": "Recent parsed events",
-  "Recent Docker log lines": "Recent Docker log lines"
+  "Recent Docker log lines": "Recent Docker log lines",
+  "Message templates": "Message templates",
+  "Save templates to use them for automatic posts. Empty fields use the English default. Markdown is supported.": "Save templates to use them for automatic posts. Empty fields use the English default. Markdown is supported.",
+  "Test message": "Test message",
+  "Available placeholder: {{player}}": "Available placeholder: {{player}}",
+  "Available placeholders: {{eventName}}, {{eventId}}": "Available placeholders: {{eventName}}, {{eventId}}",
+  "Available placeholder: {{durationMs}} (when reported)": "Available placeholder: {{durationMs}} (when reported)",
+  "Available placeholders: {{version}}, {{networkVersion}}": "Available placeholders: {{version}}, {{networkVersion}}"
 }

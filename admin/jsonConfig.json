@@ -127,7 +127,7 @@
         "_test": {
           "type": "sendTo",
           "command": "testPost",
-          "jsonData": "{\"defaultChannel\":${JSON.stringify(data.defaultChannel ?? '')},\"manualChannel\":${JSON.stringify(data.manualChannel ?? '')}}",
+          "jsonData": "{\"defaultChannel\":${JSON.stringify(data.defaultChannel ?? '')},\"manualChannel\":${JSON.stringify(data.manualChannel ?? '')},\"templateTest\":${JSON.stringify(data.templateTest ?? '')}}",
           "label": "Send a test message to the selected channel",
           "variant": "outlined",
           "sm": 6
@@ -241,6 +241,167 @@
               "width": "20%"
             }
           ]
+        }
+      }
+    },
+    "messageTemplates": {
+      "type": "panel",
+      "label": "Message templates",
+      "items": {
+        "_templateInfo": {
+          "type": "staticText",
+          "label": "Save templates to use them for automatic posts. Empty fields use the English default. Markdown is supported.",
+          "sm": 12
+        },
+        "templatePlayerJoined": {
+          "type": "text",
+          "label": "Player joined",
+          "help": "Available placeholder: {{player}}",
+          "default": "**{{player}}** joined Valheim · `JOIN`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templatePlayerLeft": {
+          "type": "text",
+          "label": "Player left",
+          "help": "Available placeholder: {{player}}",
+          "default": "**{{player}}** left Valheim · `LEAVE`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templatePlayerDied": {
+          "type": "text",
+          "label": "Player died",
+          "help": "Available placeholder: {{player}}",
+          "default": "**{{player}}** died · `DEATH`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templatePlayerRespawned": {
+          "type": "text",
+          "label": "Player respawned",
+          "help": "Available placeholder: {{player}}",
+          "default": "**{{player}}** is back · `RESPAWN`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateWorldRandomEvent": {
+          "type": "text",
+          "label": "Raid / random event",
+          "help": "Available placeholders: {{eventName}}, {{eventId}}",
+          "default": "⚔️ **{{eventName}}** has started · `RAID`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateWorldSaved": {
+          "type": "text",
+          "label": "World saved",
+          "help": "Available placeholder: {{durationMs}} (when reported)",
+          "default": "**Valheim** saved the world · `SAVE`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateWorldSaveFailed": {
+          "type": "text",
+          "label": "World save failed",
+          "default": "⚠️ **Valheim** could not save the world · `SAVE FAILED`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateWorldLegacyLoaded": {
+          "type": "text",
+          "label": "Legacy world loaded",
+          "default": "**Valheim** loaded a legacy world · `WORLD`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateServerVersion": {
+          "type": "text",
+          "label": "Server version",
+          "help": "Available placeholders: {{version}}, {{networkVersion}}",
+          "default": "**Valheim** is running {{version}} (network version {{networkVersion}}) · `VERSION`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateServerReady": {
+          "type": "text",
+          "label": "Ready",
+          "default": "**Valheim** is ready · `READY`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateServerRestarted": {
+          "type": "text",
+          "label": "Ready after restart",
+          "default": "**Valheim** is ready after restarting · `RESTART`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateBackupStarted": {
+          "type": "text",
+          "label": "Backup started",
+          "default": "**Valheim** is creating a backup · `BACKUP START`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateBackupFinished": {
+          "type": "text",
+          "label": "Backup finished",
+          "default": "**Valheim** completed the backup · `BACKUP OK`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateBackupFailed": {
+          "type": "text",
+          "label": "Backup failed",
+          "default": "⚠️ **Valheim** could not complete the backup · `BACKUP FAILED`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateTest": {
+          "type": "text",
+          "label": "Test message",
+          "default": "**Valheim** sent a test message from ioBroker · `TEST`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "_testTemplate": {
+          "type": "sendTo",
+          "command": "testPost",
+          "jsonData": "{\"defaultChannel\":${JSON.stringify(data.defaultChannel ?? '')},\"manualChannel\":${JSON.stringify(data.manualChannel ?? '')},\"templateTest\":${JSON.stringify(data.templateTest ?? '')}}",
+          "label": "Send a test message to the selected channel",
+          "variant": "outlined",
+          "sm": 6
         }
       }
     }
