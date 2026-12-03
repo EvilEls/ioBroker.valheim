@@ -20,9 +20,11 @@ The adapter reads the local Docker container `valheim`, turns selected messages 
 The adapter requires Node.js 20 or later, js-controller 6.0.11 or later, and ioBroker Admin 8.3.11 or later. Run the instance on the Linux host that runs the Docker container named `valheim`. The host helper expects rootful Docker at `/var/run/docker.sock` and the Docker CLI at `/usr/bin/docker`.
 
 1. In ioBroker Admin, open the adapter list, switch to Expert mode, and choose installation from a custom URL. Use `https://github.com/EvilEls/ioBroker.valheim`. Add a Valheim instance if Admin has only installed the package.
-2. From a checkout of this repository, install the two host files. The sudoers entry assumes the adapter runs as the Linux user `iobroker`.
+2. On the Docker host, clone this repository and change into the checkout before installing the two host files. If you already have a checkout, use its directory instead. The sudoers entry assumes the adapter runs as the Linux user `iobroker`.
 
    ```sh
+   git clone https://github.com/EvilEls/ioBroker.valheim.git
+   cd ioBroker.valheim
    sudo install -d -m 0755 /usr/local/libexec
    sudo install -o root -g root -m 0755 host/iobroker-valheim-docker /usr/local/libexec/iobroker-valheim-docker
    sudo visudo -cf host/iobroker-valheim.sudoers
