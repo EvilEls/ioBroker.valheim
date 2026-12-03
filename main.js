@@ -3,7 +3,7 @@
 const { randomUUID } = require('node:crypto');
 const { Adapter } = require('@iobroker/adapter-core');
 const { readDocker, LogCursor, normalizeTimestamp } = require('./lib/docker');
-const { EventReader } = require('./lib/events');
+const { EventReader, renderMessage } = require('./lib/events');
 const { Mumbot, PostingQueue, boundedSeconds, defaultChannel } = require('./lib/mumble');
 
 const defaultEventState = '0_userdata.0.Valheim.lastEvent';
@@ -296,7 +296,7 @@ class ValheimAdapter extends Adapter {
                     const target = form && Object.hasOwn(form, 'defaultChannel')
                         && Object.hasOwn(form, 'manualChannel') ? form : this.config;
                     await new Mumbot(this.config.mumbotUrl, this.config.mumbotKey)
-                        .post(defaultChannel(target), 'Valheim-Adapter: Testmeldung aus ioBroker.');
+                        .post(defaultChannel(target), renderMessage({ type: 'adapter.test' }));
                     await this.setMumbleDiagnostic('');
                     response = { result: 'Testmeldung wurde angenommen.' };
                     break;

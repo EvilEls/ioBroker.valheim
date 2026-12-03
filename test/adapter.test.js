@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const Module = require('node:module');
 const test = require('node:test');
-const { EventReader } = require('../lib/events');
+const { EventReader, eventLabels, renderMessage } = require('../lib/events');
 const { Mumbot, PostingQueue } = require('../lib/mumble');
 const docker = require('../lib/docker');
 const meta = require('../io-package.json');
@@ -106,11 +106,31 @@ test('delays, cancellation and minimum gaps apply per Mumble channel', () => {
     queue.add({ type: 'player.left', player: 'Klotz', sessionId: 'session' }, 3000);
     queue.add({ type: 'player.left', player: 'Jarl', sessionId: 'other' }, 3000);
     queue.add({ type: 'world.save_failed' }, 3000);
-    assert.equal(queue.take(3000).channel, 7);
-    assert.equal(queue.take(3000).channel, 8);
+    assert.deepEqual(queue.take(3000), {
+        channel: 7, message: '**Klotz** hat Valheim verlassen · `LEAVE`', due: 3000, sessionId: undefined,
+    });
+    assert.deepEqual(queue.take(3000), {
+        channel: 8, message: '⚠️ **Valheim** konnte die Welt nicht speichern · `SAVE FAILED`',
+        due: 3000, sessionId: undefined,
+    });
     assert.equal(queue.take(7999), undefined);
     assert.match(queue.take(8000).message, /Jarl/);
     assert.equal(queue.take(20000), undefined);
+});
+
+test('all supported events use a bold name and a tag without turning player names into Markdown', () => {
+    const fields = { player: 'Freyja', eventName: 'Drachenangriff', version: '0.221.1', networkVersion: 40 };
+    for (const type of Object.keys(eventLabels)) {
+        const message = renderMessage({ ...fields, type });
+        assert.match(message, /\*\*[^*]+\*\*.* · `[A-Z ]+`$/);
+        assert.doesNotMatch(message, /[\r\n]/);
+    }
+    assert.equal(renderMessage({ ...fields, type: 'player.respawned' }), '**Freyja** ist wieder da · `RESPAWN`');
+    assert.equal(renderMessage({ ...fields, type: 'world.random_event' }), '⚔️ **Drachenangriff** hat begonnen · `RAID`');
+    assert.equal(
+        renderMessage({ ...fields, type: 'player.joined', displayName: 'Za**\nra*' }),
+        '**Za∗∗ ra∗** ist Valheim beigetreten · `JOIN`',
+    );
 });
 
 test('Mumbot builds the documented HTTP requests with key, channel ID and JSON', async () => {
@@ -241,6 +261,7 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     assert.equal(store.get('info.lastMumbleError'), '');
     await admin('testPost');
     assert.equal(post.channel, 42);
+    assert.equal(post.message, '**Valheim** hat eine Testmeldung aus ioBroker gesendet · `TEST`');
 
     const button = require('../admin/jsonConfig.json').items.mumble.items._test;
     const formPayload = form => JSON.parse(new Function('data', 'return `' + button.jsonData + '`;')(form));

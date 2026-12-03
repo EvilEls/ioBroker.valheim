@@ -53,6 +53,13 @@ Open **Players** to see observed Steam IDs, character names, and last seen times
 
 For example, route **Player joined** to your Valheim channel after 15 seconds and **World save failed** to an admin channel immediately. If the adapter observes the player leaving before the delayed join is sent, it cancels that message. The pending queue lives in memory and clears when the adapter restarts.
 
+Messages use a bold player, raid, or server name and a short event tag. A raid or failure also has an icon.
+
+> **Freya** ist Valheim beigetreten · `JOIN`  
+> **Freya** ist wieder da · `RESPAWN`  
+> ⚔️ **Drachenangriff** hat begonnen · `RAID`  
+> ⚠️ **Valheim** konnte die Welt nicht speichern · `SAVE FAILED`
+
 ### Backup completion
 
 The Docker log supplies backup start and recognized failure events. For a completion event, add this marker to the [Valheim Docker image's post-backup hook](https://github.com/community-valheim-tools/valheim-server-docker#event-hooks).
