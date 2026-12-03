@@ -1,150 +1,98 @@
 # ioBroker.valheim
 
-An ioBroker adapter for Valheim dedicated server status, player and world events, and optional Mumble notifications.
+Monitor a Valheim dedicated server in ioBroker and send selected events to Mumble through [Mumbot](https://github.com/Mumcord/mumbot). The **Valheim** tab in Admin shows Docker status, game readiness, active and known players, recent events, and the latest log lines. The interface follows the Admin language and is available in English and German.
 
-The adapter reads the local Docker container `valheim`, turns selected messages into structured ioBroker events, and shows recent Docker output in Admin. Posting rules send formatted events through [mumbot](https://github.com/Mumcord/mumbot) to a Mumble channel.
+## Install
 
-> **Status:** The adapter has been installed in a live ioBroker Admin, where it successfully displayed Docker logs and sent a test message through Mumbot to a Mumble channel. Version 0.1.3 makes the test button use the current form selection and accepts manual channel IDs such as `#1`. The player-event parser has been checked against a real Steam session, and state writes and the Mumbot HTTP exchange have automated tests.
+**Requirements** · Node.js 20+, js-controller 6.0.11+, Admin 8.3.11+, and a Linux host running the `valheim` container. The host helper uses `/usr/bin/docker` and the local Docker socket at `/var/run/docker.sock`. The sudoers file assumes the adapter runs as the Linux user `iobroker`.
 
-## Features
-
-- Separate status for the Docker container and Valheim readiness.
-- English and German Admin interface, following the Admin language setting.
-- Configurable log polling and a bounded log preview in Admin.
-- Player join, leave, death, and respawn events.
-- Steam-ID and character-name mappings with persistent observations and editable overrides.
-- Random world events, successful and failed saves, legacy-world load, server version, readiness, restarts, and backup activity.
-- Configurable ioBroker target states and Mumble routes by event type, including posting delays and a per-channel minimum gap.
-
-## Installation
-
-The adapter requires Node.js 20 or later, js-controller 6.0.11 or later, and ioBroker Admin 8.3.11 or later. Run the instance on the Linux host that runs the Docker container named `valheim`. The host helper expects rootful Docker at `/var/run/docker.sock` and the Docker CLI at `/usr/bin/docker`.
-
-1. In ioBroker Admin, open the adapter list, switch to Expert mode, and choose installation from a custom URL. Use `https://github.com/EvilEls/ioBroker.valheim`. Add a Valheim instance if Admin has only installed the package.
-2. On the Docker host, clone this repository and change into the checkout before installing the two host files. If you already have a checkout, use its directory instead. The sudoers entry assumes the adapter runs as the Linux user `iobroker`.
+1. In ioBroker Admin, enable Expert Mode and install the adapter from the custom URL `https://github.com/EvilEls/ioBroker.valheim`. Add a Valheim instance if needed.
+2. On the Docker host, install the helper from a checkout of this repository. If you already have a checkout, open its directory and skip the clone command.
 
    ```sh
    git clone https://github.com/EvilEls/ioBroker.valheim.git
    cd ioBroker.valheim
+
    sudo install -d -m 0755 /usr/local/libexec
    sudo install -o root -g root -m 0755 host/iobroker-valheim-docker /usr/local/libexec/iobroker-valheim-docker
-   sudo visudo -cf host/iobroker-valheim.sudoers
-   sudo install -o root -g root -m 0440 host/iobroker-valheim.sudoers /etc/sudoers.d/iobroker-valheim
+   sudo visudo -cf host/iobroker-valheim.sudoers &&
+     sudo install -o root -g root -m 0440 host/iobroker-valheim.sudoers /etc/sudoers.d/iobroker-valheim
+
    sudo -u iobroker sudo -n /usr/local/libexec/iobroker-valheim-docker status
    ```
 
-3. Open the **Valheim** tab in Admin. Check the Docker status and recent log lines.
+3. Open **Valheim** in the Admin sidebar and check **Docker status** and **Recent Docker log lines**.
 
-The helper allows only two operations against the fixed `valheim` container. It reads the container and game readiness status and the latest 500 log lines. The adapter writes states through ioBroker directly, so the standalone Python reader and Simple API are unnecessary for this installation. Stop the standalone reader if it already writes to the same target states.
+The helper can read status and logs for the fixed `valheim` container. The adapter writes states directly through ioBroker. If you previously used the standalone reader, stop it before using the same output states here.
 
-### Upgrading from 0.1.0
+To update the adapter, reinstall from the GitHub URL in Admin. If your installed helper came from 0.1.0, update your checkout and repeat its `sudo install` command so the readiness check can read the Docker image's status marker. The sudoers rule still applies.
 
-Reinstall from the GitHub URL in Admin. Update the installed helper from your checkout so that the adapter can read the image's readiness marker even when the startup message is outside the log window:
-
-```sh
-cd ~/ioBroker.valheim
-git pull --ff-only
-sudo install -o root -g root -m 0755 \
-  host/iobroker-valheim-docker /usr/local/libexec/iobroker-valheim-docker
-sudo -u iobroker sudo -n /usr/local/libexec/iobroker-valheim-docker status
-```
-
-The last field is the game status reported by the Docker image. The default status path is `/var/run/valheim/valheim-server.status`. If it is unavailable or the older helper is still in use, the adapter falls back to known startup and player-spawn messages. The existing sudoers rule still applies. The Valheim container can stay running.
-
-## Configuration
+## Configure
 
 ### Docker and states
 
-| Setting | Default | Behavior |
+| Setting | Default | What it controls |
 |---|---|---|
-| Log polling interval | 5 seconds | Configurable from 1 to 300 seconds. A new event normally arrives on the next poll. |
-| Log preview | 100 lines | Configurable from 10 to 250 lines. The optional text filter applies to the preview. |
-| Event target | `0_userdata.0.Valheim.lastEvent` | Existing writable string state. Receives the latest recognized event as JSON. |
-| Successful save target | `0_userdata.0.Valheim.lastSuccessfulSave` | Existing writable string state. Receives the latest successful save time as an ISO UTC timestamp. |
+| Log polling interval | 5 seconds | Time between reads from Docker (1–300 seconds). |
+| Log preview | 100 lines | Number of lines shown in Admin (10–250). The optional filter applies only to the preview. |
+| Event target | `0_userdata.0.Valheim.lastEvent` | Existing writable string state for the latest event as JSON. |
+| Successful save target | `0_userdata.0.Valheim.lastSuccessfulSave` | Existing writable string state for the last successful world save as an ISO UTC timestamp. |
 
-You can change both target IDs in Admin. Clear a target to disable that extra write. The adapter always maintains its own states. The first polling cycle reconstructs recent sessions from the available log tail. Events from before the adapter started can fill the Admin view and save status. They do not trigger Mumble posts. The adapter reports a recognizable gap if more than 500 log lines arrive between polls and the previous cursor falls out of the tail.
+Clear a target to disable that extra write. The adapter always maintains its own states. Each poll reads up to 500 log lines and skips overlapping entries. Historical lines can populate the dashboard and recover active sessions. Mumble posting starts with fresh events.
 
 ### Players
 
-The **Spieler** settings show observed Steam IDs, character names, and last seen times. Add an entry manually or use the import button to copy observed players into the editable list. Save the settings after editing a Steam ID or character name. IDs are stored as text, and duplicate IDs are rejected.
-
-A manually configured name is used for Mumble messages. The event keeps the observed name in `player` and includes the override in `displayName` when they differ. For simultaneous Steam logins, a unique configured name can help resolve an otherwise ambiguous spawn. If the matching Steam ID remains uncertain, the adapter leaves out the ambiguous join or leave. A death can still be emitted with the character name alone.
+Open **Players** to see observed Steam IDs, character names, and last seen times. Add a mapping or import observed players into the editable list. Steam IDs are stored as text. A manual name takes precedence in Mumble messages and appears separately as `displayName` in the event when it differs from the observed `player`. Session matching currently supports Steam logs. If a simultaneous login cannot be matched reliably, the adapter can omit the affected join or leave.
 
 ### Mumble
 
-Run [mumbot in webhook mode](https://github.com/Mumcord/mumbot/blob/main/docs/webhook.md) and give its API key access to the target channels. In the adapter settings:
+1. Run [Mumbot in webhook mode](https://github.com/Mumcord/mumbot/blob/main/docs/webhook.md) and give its API key and bot user permission to post in the target channels.
+2. Save the Mumbot base URL and API key under **Mumble**. For Mumbot on another host, the API must be reachable from the ioBroker host. Use HTTPS for a remote endpoint.
+3. Click **Check connection and channels**. Choose a default channel or enter a manual ID such as `1` or `#1`. The test button uses the current channel selection and the saved endpoint credentials.
+4. Add a posting rule per event and channel. A blank rule channel uses the default. Set an optional delay and a minimum interval per channel. Enable automatic posting and save.
 
-1. Enter and save the base URL and API key. The default URL is `http://127.0.0.1:8080`. Use HTTPS for a remote endpoint.
-2. Click **Check connection and channels** to test the saved endpoint without posting. If Mumbot runs in a container on another machine, its API port must be reachable from the ioBroker host. An in-container `/health` check alone only verifies the bot locally.
-3. Select the default channel from Mumbot, or use the manual channel ID field to override the selection (for example `1` or `#1`). The test button uses the channel currently shown in the form and the saved Mumbot credentials. Save to use the selection for automatic posting.
-4. Add a row for each event and channel you want to notify. Leave the channel blank to use the default. Set an optional delay per row and a minimum interval between messages to each channel.
-5. Enable automatic posting.
-
-For example, set `player.joined` to a 15-second delay in the Valheim channel and route `world.save_failed` to an admin channel immediately. A delayed join is cancelled when the adapter observes its matching leave before sending. Allow for the polling interval when setting that delay. Failed POST requests are shown under **Mumble** in the dashboard. The pending queue lives in memory and is cleared when the adapter restarts.
+For example, route **Player joined** to your Valheim channel after 15 seconds and **World save failed** to an admin channel immediately. If the adapter observes the player leaving before the delayed join is sent, it cancels that message. The pending queue lives in memory and clears when the adapter restarts.
 
 ### Backup completion
 
-The ordinary Docker log records when an archive begins and can show recognizable backup errors. To report completion with the Docker image’s post-backup hook, add this under the Valheim container’s `environment` on your next planned Compose change:
+The Docker log supplies backup start and recognized failure events. For a completion event, add this marker to the [Valheim Docker image's post-backup hook](https://github.com/community-valheim-tools/valheim-server-docker#event-hooks).
 
 ```yaml
 POST_BACKUP_HOOK: 'test -e "@BACKUP_FILE@" && echo VALHEIM_IOBROKER_BACKUP_FINISHED'
 ```
 
-If you already use this hook, append the marker to the existing command. This signals that the hook ran and the target exists. See the [Docker image’s event hooks](https://github.com/community-valheim-tools/valheim-server-docker#event-hooks).
+If you already use the hook, append the marker command. The event indicates that the hook ran and the target exists.
 
-## Automatically created object structure
+## States and events
 
-```text
-valheim.0
-├── info
-│   ├── connection, containerRunning, containerStatus, gameReady
-│   ├── lastPoll, lastRestart
-│   ├── lastError, configurationError, lastMumbleError
-│   └── recentLogs
-├── events
-│   ├── lastEvent
-│   └── recent
-├── players
-│   ├── observed
-│   └── overview
-└── world
-    └── lastSuccessfulSave
-```
+| Under `valheim.0` | What it contains |
+|---|---|
+| `info.*` | Docker connection and container status, game readiness, last poll and restart, log preview, and errors. |
+| `events.lastEvent`, `events.recent` | Latest structured event and its recent-event preview. |
+| `players.observed`, `players.overview` | Observed Steam-ID mappings and the player overview. |
+| `world.lastSuccessfulSave` | Timestamp of the latest successful world save. |
 
-`events.lastEvent` and `players.observed` are JSON strings. A player event can look like this:
+`events.lastEvent` and `players.observed` contain JSON text. A player event includes `id`, `type`, `ts`, `player`, and, when matched, `steamId`. Random world events include the game event ID and its name. Successful world-save events can include the save duration.
 
-```json
-{
-  "id": "c0ae4f37-488b-4062-90e6-e1a31116c07e",
-  "type": "player.joined",
-  "player": "Freya",
-  "steamId": "<Steam ID>",
-  "source": "valheim",
-  "ts": "2026-01-01T10:00:00.000000000Z"
-}
-```
-
-| Events | Types |
+| Group | Event types |
 |---|---|
 | Players | `player.joined`, `player.left`, `player.died`, `player.respawned` |
 | World | `world.random_event`, `world.saved`, `world.save_failed`, `world.legacy_loaded` |
 | Server | `server.version`, `server.ready`, `server.restarted` |
 | Backup | `server.backup.started`, `server.backup.finished`, `server.backup.failed` |
 
-Random events include `eventId` and `eventName`. An unknown ID is preserved. Save durations and network versions are included when the matching log line reports them. Player correlation currently targets the Steam log format.
+## Troubleshooting
 
-## Implementation overview
-
-- `main.js` manages polling, Admin messages, ioBroker state writes, and the posting queue.
-- `lib/docker.js` reads Docker snapshots and avoids replaying overlapping log lines.
-- `lib/events.js` parses the server output and tracks player sessions.
-- `lib/mumble.js` implements the authenticated webhook calls and posting rules.
-- `admin/jsonConfig.json` and `admin/jsonTab.json` define the settings and dashboard.
-- `host/` contains the Linux helper and its narrow sudoers rule.
+| Symptom | Check |
+|---|---|
+| Docker status is unavailable | Run the helper's `status` command as `iobroker` (see installation). |
+| Docker is running but readiness is unconfirmed | Check the last field of the helper's `status` output. The adapter falls back to startup and spawn messages when the readiness marker is unavailable. |
+| The Mumble channel list is empty | Use **Check connection and channels**. Verify the host port, API key, and allowed channels in Mumbot. An in-container `/health` check does not confirm that ioBroker can reach the API. |
+| A test message works but automatic posts do not | Check that automatic posting is enabled, the rule matches the event, and the settings are saved. See **Mumbot error** in Admin for delivery errors. |
 
 ## Development
 
-Run `npm test` with Node.js 20 or later. Tests use sample log lines, a mock ioBroker Adapter, and simulated Mumbot HTTP responses. No live credentials are needed.
+Run `npm test` with Node.js 20 or later. Tests use sample logs, a mock ioBroker adapter, and simulated Mumbot HTTP responses.
 
 ## License
 
