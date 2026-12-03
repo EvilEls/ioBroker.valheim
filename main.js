@@ -291,12 +291,16 @@ class ValheimAdapter extends Adapter {
                         ? channels : { result: channels.map(channel => channel.label).join(', ') };
                     break;
                 }
-                case 'testPost':
+                case 'testPost': {
+                    const form = message.message;
+                    const target = form && Object.hasOwn(form, 'defaultChannel')
+                        && Object.hasOwn(form, 'manualChannel') ? form : this.config;
                     await new Mumbot(this.config.mumbotUrl, this.config.mumbotKey)
-                        .post(defaultChannel(this.config), 'Valheim-Adapter: Testmeldung aus ioBroker.');
+                        .post(defaultChannel(target), 'Valheim-Adapter: Testmeldung aus ioBroker.');
                     await this.setMumbleDiagnostic('');
                     response = { result: 'Testmeldung wurde angenommen.' };
                     break;
+                }
                 case 'importPlayers': {
                     const players = new Map(this.reader.manualPlayers);
                     for (const [id, player] of this.observed) {

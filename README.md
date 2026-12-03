@@ -4,7 +4,7 @@ An ioBroker adapter for Valheim dedicated server status, player and world events
 
 The adapter reads the local Docker container `valheim`, turns selected messages into structured ioBroker events, and shows recent Docker output in Admin. Posting rules send formatted events through [mumbot](https://github.com/Mumcord/mumbot) to a Mumble channel.
 
-> **Status:** The adapter has been installed in a live ioBroker Admin and successfully shows Docker logs. Version 0.1.1 adds a bilingual Admin interface and an independent game-readiness check. Version 0.1.2 adds a Mumbot connection test and an explicit manual channel ID. The player-event parser has been checked against a real Steam session, and state writes and the Mumbot HTTP exchange have automated tests. Live Mumble posting still needs a smoke test.
+> **Status:** The adapter has been installed in a live ioBroker Admin, where it successfully displayed Docker logs and sent a test message through Mumbot to a Mumble channel. Version 0.1.3 makes the test button use the current form selection and accepts manual channel IDs such as `#1`. The player-event parser has been checked against a real Steam session, and state writes and the Mumbot HTTP exchange have automated tests.
 
 ## Features
 
@@ -76,7 +76,7 @@ Run [mumbot in webhook mode](https://github.com/Mumcord/mumbot/blob/main/docs/we
 
 1. Enter and save the base URL and API key. The default URL is `http://127.0.0.1:8080`. Use HTTPS for a remote endpoint.
 2. Click **Check connection and channels** to test the saved endpoint without posting. If Mumbot runs in a container on another machine, its API port must be reachable from the ioBroker host. An in-container `/health` check alone only verifies the bot locally.
-3. Select the default channel from Mumbot, or use the manual channel ID field to override the selection. Save again and use the test button to check delivery.
+3. Select the default channel from Mumbot, or use the manual channel ID field to override the selection (for example `1` or `#1`). The test button uses the channel currently shown in the form and the saved Mumbot credentials. Save to use the selection for automatic posting.
 4. Add a row for each event and channel you want to notify. Leave the channel blank to use the default. Set an optional delay per row and a minimum interval between messages to each channel.
 5. Enable automatic posting.
 

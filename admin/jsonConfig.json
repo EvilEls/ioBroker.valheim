@@ -113,6 +113,7 @@
         "manualChannel": {
           "type": "text",
           "label": "Manual channel ID (overrides the default)",
+          "placeholder": "1 or #1",
           "sm": 6
         },
         "minimumGap": {
@@ -126,7 +127,8 @@
         "_test": {
           "type": "sendTo",
           "command": "testPost",
-          "label": "Send a test message to the saved default channel",
+          "jsonData": "{\"defaultChannel\":${JSON.stringify(data.defaultChannel ?? '')},\"manualChannel\":${JSON.stringify(data.manualChannel ?? '')}}",
+          "label": "Send a test message to the selected channel",
           "variant": "outlined",
           "sm": 6
         },

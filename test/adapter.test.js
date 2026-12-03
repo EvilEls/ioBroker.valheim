@@ -80,7 +80,7 @@ test('repeated Docker snapshots append new lines without replaying identical tim
 test('the Admin settings and dashboard text have translations in both languages', () => {
     const english = require('../admin/i18n/en/translations.json');
     const german = require('../admin/i18n/de/translations.json');
-    const keys = new Set(['label', 'title', 'trueText', 'falseText', 'validatorErrorText']);
+    const keys = new Set(['label', 'title', 'trueText', 'falseText', 'validatorErrorText', 'placeholder']);
     const visit = value => {
         for (const [key, entry] of Object.entries(value)) {
             if (keys.has(key) && typeof entry === 'string') {
@@ -226,7 +226,9 @@ test('adapter polls, writes target and own states, preserves manual names, and k
         post = JSON.parse(options.body);
         return Response.json({ delivered: true });
     });
-    const admin = command => instance.onAdminMessage({ command, from: 'test', callback: data => { response = data; } });
+    const admin = (command, message) => instance.onAdminMessage({
+        command, message, from: 'test', callback: data => { response = data; },
+    });
     await admin('channels');
     assert.deepEqual(response, []);
     assert.match(store.get('info.lastMumbleError'), /ECONNREFUSED/);
@@ -239,4 +241,20 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     assert.equal(store.get('info.lastMumbleError'), '');
     await admin('testPost');
     assert.equal(post.channel, 42);
+
+    const button = require('../admin/jsonConfig.json').items.mumble.items._test;
+    const formPayload = form => JSON.parse(new Function('data', 'return `' + button.jsonData + '`;')(form));
+    instance.config.manualChannel = '#9';
+    await admin('testPost');
+    assert.equal(post.channel, 9);
+    await admin('testPost', formPayload({ defaultChannel: '7', manualChannel: '#1' }));
+    assert.equal(post.channel, 1);
+    await admin('testPost', formPayload({ defaultChannel: '1', manualChannel: '' }));
+    assert.equal(post.channel, 1);
+    await admin('testPost', formPayload({ defaultChannel: 0 }));
+    assert.equal(post.channel, 0);
+    await admin('testPost', formPayload({ defaultChannel: '', manualChannel: '' }));
+    assert.match(response.error, /Kanal auswählen/);
+    await admin('testPost', formPayload({ defaultChannel: '7', manualChannel: '"1"' }));
+    assert.match(response.error, /Ungültige Mumble-Kanal-ID/);
 });
