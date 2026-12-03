@@ -1,0 +1,95 @@
+{
+  "type": "panel",
+  "items": {
+    "docker": {
+      "type": "state",
+      "label": "Docker-Status",
+      "oid": "info.containerStatus",
+      "control": "text",
+      "sm": 4,
+      "readOnly": true
+    },
+    "game": {
+      "type": "state",
+      "label": "Valheim spielbereit",
+      "oid": "info.gameReady",
+      "control": "text",
+      "sm": 4,
+      "readOnly": true,
+      "trueText": "Spielbereit",
+      "falseText": "Nicht bestätigt"
+    },
+    "poll": {
+      "type": "state",
+      "label": "Letzter Abruf (UTC)",
+      "oid": "info.lastPoll",
+      "control": "text",
+      "sm": 4,
+      "readOnly": true
+    },
+    "save": {
+      "type": "state",
+      "label": "Letzter Welt-Save (UTC)",
+      "oid": "world.lastSuccessfulSave",
+      "control": "text",
+      "sm": 6,
+      "readOnly": true
+    },
+    "restart": {
+      "type": "state",
+      "label": "Letzter Neustart (UTC)",
+      "oid": "info.lastRestart",
+      "control": "text",
+      "sm": 6,
+      "readOnly": true
+    },
+    "error": {
+      "type": "state",
+      "label": "Docker / States",
+      "oid": "info.lastError",
+      "control": "text",
+      "sm": 12,
+      "readOnly": true
+    },
+    "configurationError": {
+      "type": "state",
+      "label": "Konfiguration",
+      "oid": "info.configurationError",
+      "control": "text",
+      "sm": 12,
+      "readOnly": true
+    },
+    "mumbleError": {
+      "type": "state",
+      "label": "Mumble",
+      "oid": "info.lastMumbleError",
+      "control": "text",
+      "sm": 12,
+      "readOnly": true
+    },
+    "players": {
+      "type": "state",
+      "label": "Spieler",
+      "oid": "players.overview",
+      "control": "html",
+      "sm": 12,
+      "readOnly": true
+    },
+    "events": {
+      "type": "state",
+      "label": "Letzte erkannte Ereignisse",
+      "oid": "events.recent",
+      "control": "html",
+      "sm": 12,
+      "readOnly": true
+    },
+    "logs": {
+      "type": "state",
+      "label": "Letzte Docker-Logzeilen",
+      "oid": "info.recentLogs",
+      "control": "html",
+      "sm": 12,
+      "readOnly": true
+    }
+  }
+}

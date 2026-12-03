@@ -1,0 +1,169 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const Module = require('node:module');
+const test = require('node:test');
+const { EventReader } = require('../lib/events');
+const { Mumbot, PostingQueue } = require('../lib/mumble');
+const docker = require('../lib/docker');
+const meta = require('../io-package.json');
+
+const steamId = '76561198000000001';
+const otherId = '76561198000000002';
+const spawn = 'Got character ZDOID from Klotz : 2280073532:1';
+const joined = `Got connection SteamID ${steamId}`;
+const left = `Closing socket ${steamId}`;
+
+function events(reader, lines) {
+    return lines.map((line, index) => reader.parse(line, String(index))).filter(Boolean);
+}
+
+test('Steam login, death, respawn and leave all refer to the same session', () => {
+    const output = events(new EventReader(), [
+        joined, spawn, 'Got character ZDOID from Klotz : 0:0', 'Got character ZDOID from Klotz : 0:0',
+        'Got character ZDOID from Klotz : 2280073532:177', 'RPC_Disconnect', left,
+    ]);
+    assert.deepEqual(output.map(event => event.type), [
+        'player.joined', 'player.died', 'player.respawned', 'player.left',
+    ]);
+    assert.ok(output.every(event => event.player === 'Klotz' && event.steamId === steamId));
+    assert.equal(new Set(output.map(event => event.sessionId)).size, 1);
+});
+
+test('overlapping logins stay unassigned unless a unique manual name resolves a pending Steam ID', () => {
+    const lines = [joined, `Got connection SteamID ${otherId}`, spawn, left];
+    assert.deepEqual(events(new EventReader(), lines), []);
+    assert.deepEqual(events(new EventReader(new Map([[steamId, 'Klotz']])), lines)
+        .map(event => event.steamId), [steamId, steamId]);
+});
+
+test('world and server log messages distinguish save completion, failures, raids and restarts', () => {
+    const output = events(new EventReader(), [
+        'Valheim version: 0.220.5 (network version 39)', 'ZNet.LoadOldWorld done',
+        'Game server connected', 'Game server connected error', 'World save (4/5) done',
+        'World save (5/5) done. Total time [612ms]', 'World save (5/5) FAILED',
+        'World saved ( 7253.477ms )', 'Random event set:army_moder', 'Random event set:unknown',
+        'supervisord: valheim-backup INFO - Backing up Valheim server worlds to /config/backup.zip',
+        'supervisord: valheim-backup zip error: writing',
+        'supervisord: valheim-backup VALHEIM_IOBROKER_BACKUP_FINISHED',
+        "INFO spawned: 'valheim-server' with pid 143", 'Game server connected',
+    ]);
+    assert.deepEqual(output.map(event => event.type), [
+        'server.version', 'world.legacy_loaded', 'server.ready', 'world.saved', 'world.save_failed',
+        'world.saved', 'world.random_event', 'world.random_event', 'server.backup.started',
+        'server.backup.failed', 'server.restarted',
+    ]);
+    assert.equal(output[0].networkVersion, 39);
+    assert.equal(output[3].durationMs, 612);
+    assert.equal(output[5].durationMs, 7253.477);
+    assert.equal(output[6].eventName, 'Drachenangriff');
+    assert.equal(output[7].eventName, 'unknown');
+});
+
+test('repeated Docker snapshots append new lines without replaying identical timestamps', async () => {
+    const status = `${'a'.repeat(64)} running 2026-01-01T10:00:00Z`;
+    const log = '2026-01-01T10:00:02.2Z same';
+    const first = await docker.readDocker(undefined, async command => command === 'status' ? status : log);
+    const cursor = new docker.LogCursor();
+    assert.equal(first.startedAt, '2026-01-01T10:00:00.000000000Z');
+    assert.equal(cursor.read(first.entries).length, 1);
+    assert.equal(cursor.read(first.entries).length, 0);
+    const second = await docker.readDocker(undefined, async command => command === 'status' ? status : `${log}\n${log}`);
+    assert.equal(cursor.read(second.entries).length, 1);
+    assert.equal(cursor.read(second.entries).length, 0);
+});
+
+test('delays, cancellation and minimum gaps apply per Mumble channel', () => {
+    const queue = new PostingQueue('7', [
+        { eventType: 'player.joined', delay: 15 },
+        { eventType: 'player.left' },
+        { eventType: 'world.save_failed', channel: '8' },
+    ], 5);
+    queue.add({ type: 'player.joined', player: 'Klotz', sessionId: 'session' }, 1000);
+    queue.add({ type: 'player.left', player: 'Klotz', sessionId: 'session' }, 3000);
+    queue.add({ type: 'player.left', player: 'Jarl', sessionId: 'other' }, 3000);
+    queue.add({ type: 'world.save_failed' }, 3000);
+    assert.equal(queue.take(3000).channel, 7);
+    assert.equal(queue.take(3000).channel, 8);
+    assert.equal(queue.take(7999), undefined);
+    assert.match(queue.take(8000).message, /Jarl/);
+    assert.equal(queue.take(20000), undefined);
+});
+
+test('Mumbot builds the documented HTTP requests with key, channel ID and JSON', async () => {
+    let post;
+    const bot = new Mumbot('http://127.0.0.1:8080', 'fixture-key', async (url, options) => {
+        assert.equal(options.headers['X-API-Key'], 'fixture-key');
+        if (url.pathname === '/channels') {
+            assert.equal(options.method, 'GET');
+            return Response.json({ channels: [{ id: 7, name: 'Valheim' }] });
+        }
+        assert.equal(url.pathname, '/message');
+        assert.equal(options.method, 'POST');
+        post = JSON.parse(options.body);
+        return Response.json({ delivered: true });
+    });
+    assert.deepEqual(await bot.channels(), [{ value: '7', label: 'Valheim (#7)' }]);
+    await bot.post('7', 'Event');
+    assert.deepEqual(post, { channel: 7, message: 'Event' });
+});
+
+test('adapter polls, writes target and own states, preserves manual names, and keeps raw HTML escaped', async t => {
+    const store = new Map();
+    const writes = [];
+    class MockAdapter extends EventEmitter {
+        constructor() {
+            super();
+            this.namespace = 'valheim.0';
+            this.config = { ...meta.native, players: [{ steamId, characterName: 'Freya' }] };
+            this.log = { error: assert.fail };
+        }
+        async getStateAsync(id) { return { val: store.get(id) }; }
+        async setStateAsync(id, value) { store.set(id, value); }
+        async setStateChangedAsync(id, value) { store.set(id, value); }
+        async getForeignObjectAsync() { return { type: 'state', common: { type: 'string', write: true } }; }
+        async getForeignStateAsync(id) { return { val: store.get(id) }; }
+        async setForeignStateAsync(id, value) { store.set(id, value); writes.push([id, value]); }
+        sendTo(from, command, response, callback) { callback(response); }
+    }
+
+    const now = docker.normalizeTimestamp(new Date(Date.now() + 1000).toISOString());
+    const old = '2026-01-01T10:00:00.000000000Z';
+    const snapshot = {
+        id: 'a'.repeat(64), status: 'running', startedAt: old,
+        entries: [
+            { ts: old, line: 'Game server connected' },
+            { ts: now, line: joined }, { ts: now, line: spawn },
+            { ts: now, line: 'World save (5/5) done. Total time [612ms]' },
+            { ts: now, line: 'join code SECRET <script>' },
+        ],
+    };
+    const originalLoad = Module._load;
+    const originalRead = docker.readDocker;
+    docker.readDocker = async () => snapshot;
+    Module._load = function (request, ...rest) {
+        return request === '@iobroker/adapter-core' ? { Adapter: MockAdapter } : originalLoad.call(this, request, ...rest);
+    };
+    let instance;
+    try { instance = require('../main')(); }
+    finally { Module._load = originalLoad; docker.readDocker = originalRead; }
+    t.after(() => instance.emit('unload', () => {}));
+
+    await instance.initialize();
+    clearTimeout(instance.pollTimer);
+    assert.equal(store.get('info.gameReady'), true);
+    assert.equal(store.get(meta.native.saveState), now);
+    assert.equal(JSON.parse(store.get(meta.native.eventState)).type, 'world.saved');
+    const targetEvents = writes.filter(([id]) => id === meta.native.eventState).map(([, value]) => JSON.parse(value));
+    assert.deepEqual(targetEvents.map(event => event.type), ['player.joined', 'world.saved']);
+    assert.equal(targetEvents[0].displayName, 'Freya');
+    assert.equal(JSON.parse(store.get('players.observed'))[steamId].characterName, 'Klotz');
+    assert.match(store.get('info.recentLogs'), /&lt;script&gt;/);
+    assert.doesNotMatch(store.get('info.recentLogs'), /SECRET/);
+    let imported;
+    await instance.onAdminMessage({ command: 'importPlayers', from: 'test', callback: response => { imported = response; } });
+    assert.deepEqual(imported.native.players, [{ steamId, characterName: 'Freya' }]);
+    await instance.poll();
+    assert.equal(writes.length, 3);
+});

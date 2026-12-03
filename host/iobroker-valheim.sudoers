@@ -1,0 +1,2 @@
+# Install with visudo -f /etc/sudoers.d/iobroker-valheim.
+iobroker ALL=(root) NOPASSWD: /usr/local/libexec/iobroker-valheim-docker status, /usr/local/libexec/iobroker-valheim-docker logs

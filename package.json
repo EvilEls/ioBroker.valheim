@@ -1,0 +1,14 @@
+{
+  "name": "iobroker.valheim",
+  "version": "0.1.0",
+  "description": "Valheim server status and events for ioBroker, with optional Mumble notifications",
+  "author": "EvilEls",
+  "license": "MIT",
+  "main": "main.js",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "@iobroker/adapter-core": "^3.2.3" },
+  "repository": { "type": "git", "url": "https://github.com/EvilEls/ioBroker.valheim.git" },
+  "files": ["main.js", "lib", "admin", "host", "io-package.json", "README.md", "LICENSE"],
+  "keywords": ["iobroker", "valheim", "mumble"]
+}

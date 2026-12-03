@@ -1,0 +1,225 @@
+{
+  "type": "tabs",
+  "items": {
+    "source": {
+      "type": "panel",
+      "label": "Docker & States",
+      "items": {
+        "pollSeconds": {
+          "type": "number",
+          "label": "Log-Polling (Sekunden)",
+          "min": 1,
+          "max": 300,
+          "step": 1,
+          "sm": 4
+        },
+        "logLines": {
+          "type": "number",
+          "label": "Zeilen in der Logansicht",
+          "min": 10,
+          "max": 250,
+          "step": 1,
+          "sm": 4
+        },
+        "logFilter": {
+          "type": "text",
+          "label": "Logfilter (Text, optional)",
+          "sm": 12
+        },
+        "eventState": {
+          "type": "objectId",
+          "label": "Ziel-State für Ereignisse",
+          "sm": 12
+        },
+        "saveState": {
+          "type": "objectId",
+          "label": "Ziel-State für letzten erfolgreichen Save",
+          "sm": 12
+        }
+      }
+    },
+    "playerConfig": {
+      "type": "panel",
+      "label": "Spieler",
+      "items": {
+        "_observed": {
+          "type": "state",
+          "control": "html",
+          "oid": "players.overview",
+          "label": "Bekannte Spieler",
+          "sm": 12,
+          "readOnly": true
+        },
+        "_import": {
+          "type": "sendTo",
+          "command": "importPlayers",
+          "label": "Erkannte Spieler in die bearbeitbare Liste übernehmen",
+          "variant": "outlined",
+          "useNative": true,
+          "sm": 12
+        },
+        "players": {
+          "type": "table",
+          "label": "Manuelle Zuordnungen",
+          "uniqueColumns": [
+            "steamId"
+          ],
+          "sm": 12,
+          "items": [
+            {
+              "type": "text",
+              "attr": "steamId",
+              "title": "Steam-ID",
+              "width": "46%",
+              "validator": "!data.steamId || /^\\d{17}$/.test(data.steamId)",
+              "validatorErrorText": "Die Steam-ID muss 17 Ziffern haben."
+            },
+            {
+              "type": "text",
+              "attr": "characterName",
+              "title": "Charaktername",
+              "width": "54%"
+            }
+          ]
+        }
+      }
+    },
+    "mumble": {
+      "type": "panel",
+      "label": "Mumble",
+      "items": {
+        "mumbleEnabled": {
+          "type": "checkbox",
+          "label": "Automatisch in Mumble posten",
+          "sm": 12
+        },
+        "mumbotUrl": {
+          "type": "text",
+          "label": "Mumbot-Basis-URL",
+          "sm": 6
+        },
+        "mumbotKey": {
+          "type": "password",
+          "label": "Mumbot-API-Schlüssel",
+          "sm": 6
+        },
+        "defaultChannel": {
+          "type": "selectSendTo",
+          "label": "Standardkanal (oder numerische Kanal-ID)",
+          "command": "channels",
+          "manual": true,
+          "sm": 8
+        },
+        "minimumGap": {
+          "type": "number",
+          "label": "Mindestabstand je Kanal (Sekunden)",
+          "min": 0,
+          "max": 3600,
+          "step": 1,
+          "sm": 4
+        },
+        "_test": {
+          "type": "sendTo",
+          "command": "testPost",
+          "label": "Testmeldung an gespeicherten Standardkanal senden",
+          "variant": "outlined",
+          "sm": 12
+        },
+        "rules": {
+          "type": "table",
+          "label": "Posting-Regeln",
+          "sm": 12,
+          "items": [
+            {
+              "type": "checkbox",
+              "attr": "enabled",
+              "title": "An",
+              "default": true,
+              "width": "8%"
+            },
+            {
+              "type": "select",
+              "attr": "eventType",
+              "title": "Ereignis",
+              "options": [
+                {
+                  "label": "Beitritt",
+                  "value": "player.joined"
+                },
+                {
+                  "label": "Verlassen",
+                  "value": "player.left"
+                },
+                {
+                  "label": "Tod",
+                  "value": "player.died"
+                },
+                {
+                  "label": "Respawn",
+                  "value": "player.respawned"
+                },
+                {
+                  "label": "Raid / Zufallsereignis",
+                  "value": "world.random_event"
+                },
+                {
+                  "label": "Welt gespeichert",
+                  "value": "world.saved"
+                },
+                {
+                  "label": "Speicherfehler",
+                  "value": "world.save_failed"
+                },
+                {
+                  "label": "Alte Welt geladen",
+                  "value": "world.legacy_loaded"
+                },
+                {
+                  "label": "Serverversion",
+                  "value": "server.version"
+                },
+                {
+                  "label": "Spielbereit",
+                  "value": "server.ready"
+                },
+                {
+                  "label": "Nach Neustart spielbereit",
+                  "value": "server.restarted"
+                },
+                {
+                  "label": "Backup gestartet",
+                  "value": "server.backup.started"
+                },
+                {
+                  "label": "Backup abgeschlossen",
+                  "value": "server.backup.finished"
+                },
+                {
+                  "label": "Backupfehler",
+                  "value": "server.backup.failed"
+                }
+              ],
+              "default": "player.joined",
+              "width": "40%"
+            },
+            {
+              "type": "text",
+              "attr": "channel",
+              "title": "Kanal-ID (leer: Standard)",
+              "width": "32%"
+            },
+            {
+              "type": "number",
+              "attr": "delay",
+              "title": "Wartezeit (s)",
+              "min": 0,
+              "max": 3600,
+              "default": 0,
+              "width": "20%"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

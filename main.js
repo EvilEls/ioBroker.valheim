@@ -1,0 +1,307 @@
+'use strict';
+
+const { randomUUID } = require('node:crypto');
+const { Adapter } = require('@iobroker/adapter-core');
+const { readDocker, LogCursor, normalizeTimestamp } = require('./lib/docker');
+const { EventReader } = require('./lib/events');
+const { Mumbot, PostingQueue, boundedSeconds } = require('./lib/mumble');
+
+const defaultEventState = '0_userdata.0.Valheim.lastEvent';
+const defaultSaveState = '0_userdata.0.Valheim.lastSuccessfulSave';
+const steamIdPattern = /^\d{17}$/;
+
+function safeLogLine(line) {
+    return line
+        .replace(/(\bjoin code\s+)\S+/gi, '$1[ausgeblendet]')
+        .replace(/(\b(?:SERVER_PASS\s*=|-password\s+|password\s*=\s*))(?:"[^"]*"|'[^']*'|\S+)/gi, '$1[ausgeblendet]')
+        .slice(0, 1000);
+}
+
+function htmlLines(lines) {
+    const text = lines.join('\n').replace(/[<>&]/g, character => ({
+        '<': '&lt;', '>': '&gt;', '&': '&amp;',
+    })[character]);
+    return `<pre style="white-space:pre-wrap;max-height:28em;overflow:auto">${text}</pre>`;
+}
+
+function manualPlayers(rows) {
+    const players = new Map();
+    for (const row of rows || []) {
+        const steamId = String(row.steamId ?? '').trim();
+        const name = String(row.characterName ?? '').trim();
+        if (!steamId && !name) continue;
+        if (!steamIdPattern.test(steamId) || !name || players.has(steamId)) {
+            throw new Error('Die Spielerliste benötigt eindeutige 17-stellige Steam-IDs mit Charakternamen.');
+        }
+        players.set(steamId, name);
+    }
+    return players;
+}
+
+class ValheimAdapter extends Adapter {
+    constructor(options = {}) {
+        super({ ...options, name: 'valheim' });
+        this.controller = new AbortController();
+        this.cursor = new LogCursor();
+        this.recentEvents = [];
+        this.observed = new Map();
+        this.started = normalizeTimestamp(new Date().toISOString());
+        this.on('ready', () => void this.initialize().catch(error => this.log.error(error.message)));
+        this.on('message', message => void this.onAdminMessage(message));
+        this.on('unload', callback => {
+            this.controller.abort();
+            clearTimeout(this.pollTimer);
+            clearTimeout(this.postTimer);
+            callback();
+        });
+    }
+
+    async initialize() {
+        this.interval = boundedSeconds(this.config.pollSeconds, 5, 1, 300) * 1000;
+        this.logLines = boundedSeconds(this.config.logLines, 100, 10, 250);
+        const configErrors = [];
+        try {
+            this.reader = new EventReader(manualPlayers(this.config.players));
+        } catch (error) {
+            configErrors.push(error.message);
+            this.reader = new EventReader();
+        }
+        try {
+            const state = await this.getStateAsync('players.observed');
+            this.observed = new Map(Object.entries(JSON.parse(state?.val || '{}')));
+        } catch {
+            configErrors.push('Die gespeicherte Spielerliste konnte nicht gelesen werden.');
+        }
+        const rawEventTarget = this.config.eventState ?? defaultEventState;
+        const rawSaveTarget = this.config.saveState ?? defaultSaveState;
+        this.targets = {};
+        for (const [kind, id] of Object.entries({ event: rawEventTarget, save: rawSaveTarget })) {
+            if (!id) continue;
+            if (id.startsWith(`${this.namespace}.`) || rawEventTarget === rawSaveTarget) {
+                configErrors.push(`Ziel-State ${id} muss außerhalb der Instanz liegen und eindeutig sein.`);
+                continue;
+            }
+            this.targets[kind] = id;
+        }
+        this.lastSave = (await this.getStateAsync('world.lastSuccessfulSave'))?.val || '';
+        this.lastRestart = (await this.getStateAsync('info.lastRestart'))?.val || '';
+        this.lastMumbleError = '';
+        if (this.config.mumbleEnabled) {
+            try {
+                this.mumbot = new Mumbot(this.config.mumbotUrl, this.config.mumbotKey);
+                this.posting = new PostingQueue(this.config.defaultChannel, this.config.rules, this.config.minimumGap);
+            } catch (error) {
+                configErrors.push(error.message);
+            }
+        }
+        await this.setStateAsync('info.configurationError', configErrors.join(' '), true);
+        await this.setStateAsync('info.lastMumbleError', '', true);
+        await this.poll();
+    }
+
+    async setTarget(kind, value) {
+        const id = this.targets[kind];
+        if (!id) return;
+        try {
+            const object = await this.getForeignObjectAsync(id);
+            if (object?.type !== 'state' || object.common.type !== 'string' || object.common.write === false) {
+                throw new Error('Ein vorhandener beschreibbarer String-State ist erforderlich.');
+            }
+            await this.setForeignStateAsync(id, value, true);
+        } catch (error) {
+            this.targetErrors.push(`${id}: ${error.message}`);
+        }
+    }
+
+    record(event, ts) {
+        if (!event.steamId) return event;
+        const corrected = this.reader.manualPlayers.get(event.steamId);
+        if (corrected && corrected !== event.player) event.displayName = corrected;
+        const saved = this.observed.get(event.steamId);
+        if (!saved || saved.lastSeen <= ts) {
+            this.observed.set(event.steamId, { characterName: event.player, lastSeen: ts });
+        }
+        return event;
+    }
+
+    rosterText() {
+        const observed = this.observed;
+        const manual = this.reader.manualPlayers;
+        const ids = [...new Set([...observed.keys(), ...manual.keys()])].sort();
+        return ids.map(id => {
+            const player = observed.get(id);
+            const online = this.reader.online.has(id) && this.containerStatus === 'running' ? ' online' : '';
+            return `${id}  ${manual.get(id) || player?.characterName || ''}${online}`
+                + (player ? `  |  Log: ${player.characterName}  |  zuletzt: ${player.lastSeen}` : '');
+        });
+    }
+
+    async poll() {
+        if (this.controller.signal.aborted) return;
+        clearTimeout(this.postTimer);
+        this.polling = true;
+        try {
+            this.targetErrors = [];
+            await this.setStateAsync('info.lastPoll', new Date().toISOString(), true);
+            const snapshot = await readDocker(this.controller.signal);
+            if (this.controller.signal.aborted) return;
+            const generation = `${snapshot.id}/${snapshot.startedAt}`;
+            if (generation !== this.generation) {
+                this.reader.reset();
+                this.cursor = new LogCursor();
+                this.posting?.dropJoins();
+                this.generation = generation;
+            }
+            this.containerStatus = snapshot.status;
+            const entries = snapshot.entries.filter(entry => entry.ts >= snapshot.startedAt);
+            const logGap = this.cursor.timestamp && snapshot.entries.length >= 500
+                && !entries.some(entry => entry.ts === this.cursor.timestamp)
+                && entries[0]?.ts > this.cursor.timestamp;
+            if (logGap) {
+                this.reader.reset();
+                this.posting?.dropJoins();
+                this.targetErrors.push('Zwischen zwei Abrufen sind Docker-Logzeilen weggefallen.');
+            }
+            const live = [];
+            let lastSave = this.lastSave;
+            let lastRestart = this.lastRestart;
+            for (const { ts, line } of this.cursor.read(entries)) {
+                const event = this.reader.parse(line, ts);
+                if (!event) continue;
+                this.record(event, ts);
+                this.recentEvents.unshift(`${ts}  ${event.type}  ${event.displayName || event.player || event.eventName || ''}`);
+                if (event.type === 'world.saved' && ts > lastSave) lastSave = ts;
+                if (event.type === 'server.restarted' && ts > lastRestart) lastRestart = ts;
+                if (ts >= this.started) live.push({ ...event, id: randomUUID(), source: 'valheim', ts });
+            }
+            for (const event of live) {
+                if (event.type === 'server.version' || event.type === 'server.restarted') this.posting?.dropJoins();
+                if (this.posting?.add(event, Date.now())) {
+                    this.lastMumbleError = 'Die Mumble-Warteschlange ist voll.';
+                    await this.setStateAsync('info.lastMumbleError', this.lastMumbleError, true);
+                }
+            }
+            if (snapshot.status !== 'running') {
+                this.reader.reset();
+                this.posting?.dropJoins();
+            }
+            this.recentEvents.length = Math.min(this.recentEvents.length, this.logLines);
+            if (lastSave !== this.lastSave) {
+                this.lastSave = lastSave;
+                await this.setStateAsync('world.lastSuccessfulSave', lastSave, true);
+            }
+            if (lastSave && lastSave !== this.lastSaveTarget && this.targets.save) {
+                const target = await this.getForeignStateAsync(this.targets.save).catch(() => undefined);
+                if (!target?.val || (Date.parse(String(target.val)) || 0) <= Date.parse(lastSave)) {
+                    await this.setTarget('save', lastSave);
+                }
+                if (!this.targetErrors.some(message => message.startsWith(`${this.targets.save}:`))) {
+                    this.lastSaveTarget = lastSave;
+                }
+            }
+            if (lastRestart !== this.lastRestart) {
+                this.lastRestart = lastRestart;
+                await this.setStateAsync('info.lastRestart', lastRestart, true);
+            }
+            for (const event of live) {
+                const value = JSON.stringify(event);
+                await this.setStateAsync('events.lastEvent', value, true);
+                await this.setTarget('event', value);
+            }
+            const filter = String(this.config.logFilter ?? '').toLowerCase();
+            const rawLogs = snapshot.entries
+                .filter(entry => safeLogLine(entry.line).toLowerCase().includes(filter))
+                .slice(-this.logLines).reverse().map(entry => `${entry.ts}  ${safeLogLine(entry.line)}`);
+            await Promise.all([
+                this.setStateChangedAsync('players.observed', JSON.stringify(Object.fromEntries(this.observed)), true),
+                this.setStateChangedAsync('players.overview', htmlLines(this.rosterText()), true),
+                this.setStateChangedAsync('info.recentLogs', htmlLines(rawLogs), true),
+                this.setStateChangedAsync('events.recent', htmlLines(this.recentEvents), true),
+                this.setStateChangedAsync('info.containerStatus', snapshot.status, true),
+                this.setStateChangedAsync('info.containerRunning', snapshot.status === 'running', true),
+                this.setStateChangedAsync('info.gameReady', snapshot.status === 'running' && this.reader.ready, true),
+                this.setStateChangedAsync('info.connection', true, true),
+                this.setStateChangedAsync('info.lastError', [...new Set(this.targetErrors)].join(' '), true),
+            ]);
+        } catch (error) {
+            if (!this.controller.signal.aborted) {
+                this.containerStatus = 'unavailable';
+                await Promise.allSettled([
+                    this.setStateChangedAsync('info.connection', false, true),
+                    this.setStateChangedAsync('info.gameReady', false, true),
+                    this.setStateChangedAsync('info.containerRunning', false, true),
+                    this.setStateChangedAsync('info.containerStatus', 'unavailable', true),
+                    this.setStateChangedAsync('info.lastError', error.message.slice(0, 1000), true),
+                ]);
+            }
+        } finally {
+            this.polling = false;
+            if (!this.controller.signal.aborted) {
+                this.pollTimer = setTimeout(() => void this.poll(), this.interval);
+                this.schedulePost();
+            }
+        }
+    }
+
+    schedulePost() {
+        clearTimeout(this.postTimer);
+        const next = this.posting?.next();
+        if (!next || this.polling || this.postingNow || this.controller.signal.aborted) return;
+        this.postTimer = setTimeout(() => void this.sendNext(), Math.max(0, next.due - Date.now()));
+    }
+
+    async sendNext() {
+        if (this.polling || this.controller.signal.aborted) return;
+        const item = this.posting?.take(Date.now());
+        if (!item) return this.schedulePost();
+        this.postingNow = true;
+        try {
+            await this.mumbot.post(item.channel, item.message);
+            this.lastMumbleError = '';
+        } catch (error) {
+            this.lastMumbleError = error.message;
+        } finally {
+            this.postingNow = false;
+            if (!this.controller.signal.aborted) {
+                await Promise.allSettled([
+                    this.setStateChangedAsync('info.lastMumbleError', this.lastMumbleError, true),
+                ]);
+                this.schedulePost();
+            }
+        }
+    }
+
+    async onAdminMessage(message) {
+        if (!message?.callback || !this.reader) return;
+        let response;
+        try {
+            switch (message.command) {
+                case 'channels':
+                    response = await new Mumbot(this.config.mumbotUrl, this.config.mumbotKey).channels();
+                    break;
+                case 'testPost':
+                    await new Mumbot(this.config.mumbotUrl, this.config.mumbotKey)
+                        .post(this.config.defaultChannel, 'Valheim-Adapter: Testmeldung aus ioBroker.');
+                    response = { result: 'Testmeldung wurde angenommen.' };
+                    break;
+                case 'importPlayers': {
+                    const players = new Map(this.reader.manualPlayers);
+                    for (const [id, player] of this.observed) {
+                        if (!players.has(id)) players.set(id, player.characterName);
+                    }
+                    response = {
+                        native: { players: [...players].map(([steamId, characterName]) => ({ steamId, characterName })) },
+                    };
+                    break;
+                }
+                default: return;
+            }
+        } catch (error) {
+            response = message.command === 'channels' ? [] : { error: error.message };
+        }
+        this.sendTo(message.from, message.command, response, message.callback);
+    }
+}
+
+if (require.main !== module) module.exports = options => new ValheimAdapter(options);
+else new ValheimAdapter();

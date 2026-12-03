@@ -1,0 +1,302 @@
+{
+  "common": {
+    "name": "valheim",
+    "version": "0.1.0",
+    "titleLang": {
+      "en": "Valheim",
+      "de": "Valheim"
+    },
+    "desc": {
+      "en": "Valheim server status and events, with optional Mumble notifications",
+      "de": "Valheim-Serverstatus und Ereignisse mit optionalen Benachrichtigungen in Mumble"
+    },
+    "authors": [
+      "EvilEls"
+    ],
+    "licenseInformation": {
+      "type": "free",
+      "license": "MIT"
+    },
+    "platform": "Javascript/Node.js",
+    "mode": "daemon",
+    "enabled": true,
+    "compact": false,
+    "messagebox": true,
+    "icon": "valheim.svg",
+    "extIcon": "https://raw.githubusercontent.com/EvilEls/ioBroker.valheim/main/admin/valheim.svg",
+    "readme": "https://github.com/EvilEls/ioBroker.valheim/blob/main/README.md",
+    "type": "utility",
+    "connectionType": "local",
+    "dataSource": "poll",
+    "dependencies": [
+      {
+        "js-controller": ">=6.0.11"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "admin": ">=8.3.11"
+      }
+    ],
+    "adminUI": {
+      "config": "json"
+    },
+    "adminTab": {
+      "name": {
+        "de": "Valheim",
+        "en": "Valheim"
+      },
+      "link": "jsonTab.json",
+      "order": 130
+    }
+  },
+  "native": {
+    "pollSeconds": 5,
+    "logLines": 100,
+    "logFilter": "",
+    "eventState": "0_userdata.0.Valheim.lastEvent",
+    "saveState": "0_userdata.0.Valheim.lastSuccessfulSave",
+    "players": [],
+    "mumbleEnabled": false,
+    "mumbotUrl": "http://127.0.0.1:8080",
+    "mumbotKey": "",
+    "defaultChannel": "",
+    "minimumGap": 5,
+    "rules": []
+  },
+  "encryptedNative": [
+    "mumbotKey"
+  ],
+  "protectedNative": [
+    "mumbotKey"
+  ],
+  "instanceObjects": [
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": "Verbindung und Status"
+      },
+      "native": {}
+    },
+    {
+      "_id": "players",
+      "type": "channel",
+      "common": {
+        "name": "Spieler"
+      },
+      "native": {}
+    },
+    {
+      "_id": "events",
+      "type": "channel",
+      "common": {
+        "name": "Ereignisse"
+      },
+      "native": {}
+    },
+    {
+      "_id": "world",
+      "type": "channel",
+      "common": {
+        "name": "Welt"
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.connection",
+      "type": "state",
+      "common": {
+        "name": "Docker erreichbar",
+        "type": "boolean",
+        "role": "indicator.connected",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.containerRunning",
+      "type": "state",
+      "common": {
+        "name": "Docker-Container läuft",
+        "type": "boolean",
+        "role": "indicator",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.gameReady",
+      "type": "state",
+      "common": {
+        "name": "Valheim ist spielbereit",
+        "type": "boolean",
+        "role": "indicator",
+        "read": true,
+        "write": false,
+        "def": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.containerStatus",
+      "type": "state",
+      "common": {
+        "name": "Docker-Status",
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.lastPoll",
+      "type": "state",
+      "common": {
+        "name": "Letzter Abruf (UTC)",
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.lastRestart",
+      "type": "state",
+      "common": {
+        "name": "Letzter erkannter Neustart (UTC)",
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.lastError",
+      "type": "state",
+      "common": {
+        "name": "Letzter Docker- oder State-Fehler",
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.configurationError",
+      "type": "state",
+      "common": {
+        "name": "Konfigurationsfehler",
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.lastMumbleError",
+      "type": "state",
+      "common": {
+        "name": "Letzter Mumble-Fehler",
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.recentLogs",
+      "type": "state",
+      "common": {
+        "name": "Docker-Logvorschau",
+        "type": "string",
+        "role": "html",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "events.lastEvent",
+      "type": "state",
+      "common": {
+        "name": "Letztes Ereignis",
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false,
+        "def": "{}"
+      },
+      "native": {}
+    },
+    {
+      "_id": "events.recent",
+      "type": "state",
+      "common": {
+        "name": "Letzte Ereignisse",
+        "type": "string",
+        "role": "html",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "world.lastSuccessfulSave",
+      "type": "state",
+      "common": {
+        "name": "Letzter erfolgreicher Welt-Save (UTC)",
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "players.observed",
+      "type": "state",
+      "common": {
+        "name": "Erkannte Spielerzuordnungen",
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false,
+        "def": "{}"
+      },
+      "native": {}
+    },
+    {
+      "_id": "players.overview",
+      "type": "state",
+      "common": {
+        "name": "Spielerübersicht",
+        "type": "string",
+        "role": "html",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    }
+  ]
+}

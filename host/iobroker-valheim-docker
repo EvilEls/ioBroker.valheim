@@ -1,0 +1,19 @@
+#!/bin/sh
+# Install as root-owned /usr/local/libexec/iobroker-valheim-docker.
+set -eu
+[ "$#" -eq 1 ] || exit 64
+
+# No caller-controlled Docker host, subcommand, container, format or flags.
+unset DOCKER_CONTEXT DOCKER_HOST DOCKER_CONFIG DOCKER_CERT_PATH DOCKER_TLS DOCKER_TLS_VERIFY HOME XDG_RUNTIME_DIR
+case "$1" in
+    status)
+        exec /usr/bin/docker --host unix:///var/run/docker.sock inspect --type container \
+            --format '{{.Id}} {{.State.Status}} {{.State.StartedAt}}' valheim
+        ;;
+    logs)
+        exec /usr/bin/docker --host unix:///var/run/docker.sock logs --timestamps --tail 500 valheim 2>&1
+        ;;
+    *)
+        exit 64
+        ;;
+esac
