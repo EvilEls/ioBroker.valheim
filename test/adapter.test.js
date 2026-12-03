@@ -72,6 +72,28 @@ test('repeated Docker snapshots append new lines without replaying identical tim
     const second = await docker.readDocker(undefined, async command => command === 'status' ? status : `${log}\n${log}`);
     assert.equal(cursor.read(second.entries).length, 1);
     assert.equal(cursor.read(second.entries).length, 0);
+    assert.equal(first.gameStatus, undefined);
+    const marked = await docker.readDocker(undefined, async command => command === 'status' ? `${status} starting` : '');
+    assert.equal(marked.gameStatus, 'starting');
+});
+
+test('the Admin settings and dashboard text have translations in both languages', () => {
+    const english = require('../admin/i18n/en/translations.json');
+    const german = require('../admin/i18n/de/translations.json');
+    const keys = new Set(['label', 'title', 'trueText', 'falseText', 'validatorErrorText']);
+    const visit = value => {
+        for (const [key, entry] of Object.entries(value)) {
+            if (keys.has(key) && typeof entry === 'string') {
+                assert.ok(english[entry] && german[entry], entry);
+            } else if (entry && typeof entry === 'object') {
+                visit(entry);
+            }
+        }
+    };
+    for (const file of [require('../admin/jsonTab.json'), require('../admin/jsonConfig.json')]) {
+        assert.equal(file.i18n, 'i18n');
+        visit(file);
+    }
 });
 
 test('delays, cancellation and minimum gaps apply per Mumble channel', () => {
@@ -165,5 +187,19 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     await instance.onAdminMessage({ command: 'importPlayers', from: 'test', callback: response => { imported = response; } });
     assert.deepEqual(imported.native.players, [{ steamId, characterName: 'Freya' }]);
     await instance.poll();
+    assert.equal(writes.length, 3);
+
+    snapshot.gameStatus = 'stopping';
+    await instance.poll();
+    assert.equal(store.get('info.gameReady'), false);
+    assert.equal(store.get('info.containerRunning'), true);
+
+    // The marker is authoritative even when the old startup line is no
+    // longer present and the adapter sees only a new container's routine log.
+    snapshot.id = 'b'.repeat(64);
+    snapshot.gameStatus = 'running';
+    snapshot.entries = [{ ts: now, line: 'Routine log line without startup banner' }];
+    await instance.poll();
+    assert.equal(store.get('info.gameReady'), true);
     assert.equal(writes.length, 3);
 });

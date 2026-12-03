@@ -174,6 +174,10 @@ class ValheimAdapter extends Adapter {
                 if (event.type === 'server.restarted' && ts > lastRestart) lastRestart = ts;
                 if (ts >= this.started) live.push({ ...event, id: randomUUID(), source: 'valheim', ts });
             }
+            if (snapshot.gameStatus) {
+                this.reader.ready = snapshot.gameStatus === 'running';
+                this.reader.wasReady ||= this.reader.ready;
+            }
             for (const event of live) {
                 if (event.type === 'server.version' || event.type === 'server.restarted') this.posting?.dropJoins();
                 if (this.posting?.add(event, Date.now())) {

@@ -3,11 +3,11 @@
   "items": {
     "source": {
       "type": "panel",
-      "label": "Docker & States",
+      "label": "Docker & states",
       "items": {
         "pollSeconds": {
           "type": "number",
-          "label": "Log-Polling (Sekunden)",
+          "label": "Log polling interval (seconds)",
           "min": 1,
           "max": 300,
           "step": 1,
@@ -15,7 +15,7 @@
         },
         "logLines": {
           "type": "number",
-          "label": "Zeilen in der Logansicht",
+          "label": "Lines in the log preview",
           "min": 10,
           "max": 250,
           "step": 1,
@@ -23,44 +23,44 @@
         },
         "logFilter": {
           "type": "text",
-          "label": "Logfilter (Text, optional)",
+          "label": "Log filter (optional text)",
           "sm": 12
         },
         "eventState": {
           "type": "objectId",
-          "label": "Ziel-State für Ereignisse",
+          "label": "Target state for events",
           "sm": 12
         },
         "saveState": {
           "type": "objectId",
-          "label": "Ziel-State für letzten erfolgreichen Save",
+          "label": "Target state for last successful save",
           "sm": 12
         }
       }
     },
     "playerConfig": {
       "type": "panel",
-      "label": "Spieler",
+      "label": "Players",
       "items": {
         "_observed": {
           "type": "state",
           "control": "html",
           "oid": "players.overview",
-          "label": "Bekannte Spieler",
+          "label": "Known players",
           "sm": 12,
           "readOnly": true
         },
         "_import": {
           "type": "sendTo",
           "command": "importPlayers",
-          "label": "Erkannte Spieler in die bearbeitbare Liste übernehmen",
+          "label": "Copy detected players to the editable list",
           "variant": "outlined",
           "useNative": true,
           "sm": 12
         },
         "players": {
           "type": "table",
-          "label": "Manuelle Zuordnungen",
+          "label": "Manual mappings",
           "uniqueColumns": [
             "steamId"
           ],
@@ -69,15 +69,15 @@
             {
               "type": "text",
               "attr": "steamId",
-              "title": "Steam-ID",
+              "title": "Steam ID",
               "width": "46%",
               "validator": "!data.steamId || /^\\d{17}$/.test(data.steamId)",
-              "validatorErrorText": "Die Steam-ID muss 17 Ziffern haben."
+              "validatorErrorText": "The Steam ID must have 17 digits."
             },
             {
               "type": "text",
               "attr": "characterName",
-              "title": "Charaktername",
+              "title": "Character name",
               "width": "54%"
             }
           ]
@@ -90,29 +90,29 @@
       "items": {
         "mumbleEnabled": {
           "type": "checkbox",
-          "label": "Automatisch in Mumble posten",
+          "label": "Post to Mumble automatically",
           "sm": 12
         },
         "mumbotUrl": {
           "type": "text",
-          "label": "Mumbot-Basis-URL",
+          "label": "Mumbot base URL",
           "sm": 6
         },
         "mumbotKey": {
           "type": "password",
-          "label": "Mumbot-API-Schlüssel",
+          "label": "Mumbot API key",
           "sm": 6
         },
         "defaultChannel": {
           "type": "selectSendTo",
-          "label": "Standardkanal (oder numerische Kanal-ID)",
+          "label": "Default channel (or numeric channel ID)",
           "command": "channels",
           "manual": true,
           "sm": 8
         },
         "minimumGap": {
           "type": "number",
-          "label": "Mindestabstand je Kanal (Sekunden)",
+          "label": "Minimum gap per channel (seconds)",
           "min": 0,
           "max": 3600,
           "step": 1,
@@ -121,81 +121,81 @@
         "_test": {
           "type": "sendTo",
           "command": "testPost",
-          "label": "Testmeldung an gespeicherten Standardkanal senden",
+          "label": "Send a test message to the saved default channel",
           "variant": "outlined",
           "sm": 12
         },
         "rules": {
           "type": "table",
-          "label": "Posting-Regeln",
+          "label": "Posting rules",
           "sm": 12,
           "items": [
             {
               "type": "checkbox",
               "attr": "enabled",
-              "title": "An",
+              "title": "Enabled",
               "default": true,
               "width": "8%"
             },
             {
               "type": "select",
               "attr": "eventType",
-              "title": "Ereignis",
+              "title": "Event",
               "options": [
                 {
-                  "label": "Beitritt",
+                  "label": "Player joined",
                   "value": "player.joined"
                 },
                 {
-                  "label": "Verlassen",
+                  "label": "Player left",
                   "value": "player.left"
                 },
                 {
-                  "label": "Tod",
+                  "label": "Player died",
                   "value": "player.died"
                 },
                 {
-                  "label": "Respawn",
+                  "label": "Player respawned",
                   "value": "player.respawned"
                 },
                 {
-                  "label": "Raid / Zufallsereignis",
+                  "label": "Raid / random event",
                   "value": "world.random_event"
                 },
                 {
-                  "label": "Welt gespeichert",
+                  "label": "World saved",
                   "value": "world.saved"
                 },
                 {
-                  "label": "Speicherfehler",
+                  "label": "World save failed",
                   "value": "world.save_failed"
                 },
                 {
-                  "label": "Alte Welt geladen",
+                  "label": "Legacy world loaded",
                   "value": "world.legacy_loaded"
                 },
                 {
-                  "label": "Serverversion",
+                  "label": "Server version",
                   "value": "server.version"
                 },
                 {
-                  "label": "Spielbereit",
+                  "label": "Ready",
                   "value": "server.ready"
                 },
                 {
-                  "label": "Nach Neustart spielbereit",
+                  "label": "Ready after restart",
                   "value": "server.restarted"
                 },
                 {
-                  "label": "Backup gestartet",
+                  "label": "Backup started",
                   "value": "server.backup.started"
                 },
                 {
-                  "label": "Backup abgeschlossen",
+                  "label": "Backup finished",
                   "value": "server.backup.finished"
                 },
                 {
-                  "label": "Backupfehler",
+                  "label": "Backup failed",
                   "value": "server.backup.failed"
                 }
               ],
@@ -205,13 +205,13 @@
             {
               "type": "text",
               "attr": "channel",
-              "title": "Kanal-ID (leer: Standard)",
+              "title": "Channel ID (blank: default)",
               "width": "32%"
             },
             {
               "type": "number",
               "attr": "delay",
-              "title": "Wartezeit (s)",
+              "title": "Delay (s)",
               "min": 0,
               "max": 3600,
               "default": 0,
@@ -221,5 +221,6 @@
         }
       }
     }
-  }
+  },
+  "i18n": "i18n"
 }

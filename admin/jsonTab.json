@@ -3,7 +3,7 @@
   "items": {
     "docker": {
       "type": "state",
-      "label": "Docker-Status",
+      "label": "Docker status",
       "oid": "info.containerStatus",
       "control": "text",
       "sm": 4,
@@ -11,17 +11,17 @@
     },
     "game": {
       "type": "state",
-      "label": "Valheim spielbereit",
+      "label": "Valheim readiness",
       "oid": "info.gameReady",
       "control": "text",
       "sm": 4,
       "readOnly": true,
-      "trueText": "Spielbereit",
-      "falseText": "Nicht bestätigt"
+      "trueText": "Ready",
+      "falseText": "Unconfirmed"
     },
     "poll": {
       "type": "state",
-      "label": "Letzter Abruf (UTC)",
+      "label": "Last poll (UTC)",
       "oid": "info.lastPoll",
       "control": "text",
       "sm": 4,
@@ -29,7 +29,7 @@
     },
     "save": {
       "type": "state",
-      "label": "Letzter Welt-Save (UTC)",
+      "label": "Last world save (UTC)",
       "oid": "world.lastSuccessfulSave",
       "control": "text",
       "sm": 6,
@@ -37,7 +37,7 @@
     },
     "restart": {
       "type": "state",
-      "label": "Letzter Neustart (UTC)",
+      "label": "Last restart (UTC)",
       "oid": "info.lastRestart",
       "control": "text",
       "sm": 6,
@@ -45,7 +45,7 @@
     },
     "error": {
       "type": "state",
-      "label": "Docker / States",
+      "label": "Docker / states",
       "oid": "info.lastError",
       "control": "text",
       "sm": 12,
@@ -53,7 +53,7 @@
     },
     "configurationError": {
       "type": "state",
-      "label": "Konfiguration",
+      "label": "Configuration",
       "oid": "info.configurationError",
       "control": "text",
       "sm": 12,
@@ -69,7 +69,7 @@
     },
     "players": {
       "type": "state",
-      "label": "Spieler",
+      "label": "Players",
       "oid": "players.overview",
       "control": "html",
       "sm": 12,
@@ -77,7 +77,7 @@
     },
     "events": {
       "type": "state",
-      "label": "Letzte erkannte Ereignisse",
+      "label": "Recent parsed events",
       "oid": "events.recent",
       "control": "html",
       "sm": 12,
@@ -85,11 +85,12 @@
     },
     "logs": {
       "type": "state",
-      "label": "Letzte Docker-Logzeilen",
+      "label": "Recent Docker log lines",
       "oid": "info.recentLogs",
       "control": "html",
       "sm": 12,
       "readOnly": true
     }
-  }
+  },
+  "i18n": "i18n"
 }

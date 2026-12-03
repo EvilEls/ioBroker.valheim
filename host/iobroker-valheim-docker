@@ -5,10 +5,24 @@ set -eu
 
 # No caller-controlled Docker host, subcommand, container, format or flags.
 unset DOCKER_CONTEXT DOCKER_HOST DOCKER_CONFIG DOCKER_CERT_PATH DOCKER_TLS DOCKER_TLS_VERIFY HOME XDG_RUNTIME_DIR
+docker() {
+    /usr/bin/docker --host unix:///var/run/docker.sock "$@"
+}
 case "$1" in
     status)
-        exec /usr/bin/docker --host unix:///var/run/docker.sock inspect --type container \
-            --format '{{.Id}} {{.State.Status}} {{.State.StartedAt}}' valheim
+        snapshot=$(docker inspect --type container \
+            --format '{{.Id}} {{.State.Status}} {{.State.StartedAt}}' valheim)
+        game_status=unknown
+        case "$snapshot" in
+            *" running "*)
+                status=$(docker exec --user 65534:65534 valheim \
+                    /usr/bin/head -c 32 /var/run/valheim/valheim-server.status 2>/dev/null) || status=unknown
+                case "$status" in
+                    starting|running|stopping|stopped) game_status=$status ;;
+                esac
+                ;;
+        esac
+        printf '%s %s\n' "$snapshot" "$game_status"
         ;;
     logs)
         exec /usr/bin/docker --host unix:///var/run/docker.sock logs --timestamps --tail 500 valheim 2>&1

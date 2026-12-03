@@ -4,11 +4,12 @@ An ioBroker adapter for Valheim dedicated server status, player and world events
 
 The adapter reads the local Docker container `valheim`, turns selected messages into structured ioBroker events, and shows recent Docker output in Admin. Posting rules send formatted events through [mumbot](https://github.com/Mumcord/mumbot) to a Mumble channel.
 
-> **Status:** Version 0.1.0 is a first test release. The player-event parser has been checked against a Steam login, death, respawn, and logout captured from a running server. Adapter state writes and the Mumbot HTTP exchange have automated tests. Installation in a live ioBroker Admin and posting to a live Mumble server still need a smoke test.
+> **Status:** Version 0.1.0 has been installed in a live ioBroker Admin and successfully shows Docker logs. Version 0.1.1 adds a bilingual Admin interface and checks the game readiness marker independently of the log window. The player-event parser has been checked against a Steam login, death, respawn, and logout captured from a running server. State writes and the Mumbot HTTP exchange have automated tests. Live Mumble posting still needs a smoke test.
 
 ## Features
 
 - Separate status for the Docker container and Valheim readiness.
+- English and German Admin interface, following the Admin language setting.
 - Configurable log polling and a bounded log preview in Admin.
 - Player join, leave, death, and respawn events.
 - Steam-ID and character-name mappings with persistent observations and editable overrides.
@@ -34,7 +35,21 @@ The adapter requires Node.js 20 or later, js-controller 6.0.11 or later, and ioB
 
 3. Open the **Valheim** tab in Admin. Check the Docker status and recent log lines.
 
-The helper allows only two operations against the fixed `valheim` container. It reads status and the latest 500 log lines. The adapter writes states through ioBroker directly, so the standalone Python reader and Simple API are unnecessary for this installation. Stop the standalone reader if it already writes to the same target states.
+The helper allows only two operations against the fixed `valheim` container. It reads the container and game readiness status and the latest 500 log lines. The adapter writes states through ioBroker directly, so the standalone Python reader and Simple API are unnecessary for this installation. Stop the standalone reader if it already writes to the same target states.
+
+### Upgrading from 0.1.0
+
+Reinstall from the GitHub URL in Admin. Update the installed helper from your checkout so that the adapter can read the image's readiness marker even when the startup message is outside the log window:
+
+```sh
+cd ~/ioBroker.valheim
+git pull --ff-only
+sudo install -o root -g root -m 0755 \
+  host/iobroker-valheim-docker /usr/local/libexec/iobroker-valheim-docker
+sudo -u iobroker sudo -n /usr/local/libexec/iobroker-valheim-docker status
+```
+
+The last field is the game status reported by the Docker image. The default status path is `/var/run/valheim/valheim-server.status`. If it is unavailable or the older helper is still in use, the adapter falls back to known startup and player-spawn messages. The existing sudoers rule still applies. The Valheim container can stay running.
 
 ## Configuration
 

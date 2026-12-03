@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "valheim",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "titleLang": {
       "en": "Valheim",
       "de": "Valheim"
@@ -75,7 +75,10 @@
       "_id": "info",
       "type": "channel",
       "common": {
-        "name": "Verbindung und Status"
+        "name": {
+          "en": "Connection and status",
+          "de": "Verbindung und Status"
+        }
       },
       "native": {}
     },
@@ -83,7 +86,10 @@
       "_id": "players",
       "type": "channel",
       "common": {
-        "name": "Spieler"
+        "name": {
+          "en": "Players",
+          "de": "Spieler"
+        }
       },
       "native": {}
     },
@@ -91,7 +97,10 @@
       "_id": "events",
       "type": "channel",
       "common": {
-        "name": "Ereignisse"
+        "name": {
+          "en": "Events",
+          "de": "Ereignisse"
+        }
       },
       "native": {}
     },
@@ -99,7 +108,10 @@
       "_id": "world",
       "type": "channel",
       "common": {
-        "name": "Welt"
+        "name": {
+          "en": "World",
+          "de": "Welt"
+        }
       },
       "native": {}
     },
@@ -107,7 +119,10 @@
       "_id": "info.connection",
       "type": "state",
       "common": {
-        "name": "Docker erreichbar",
+        "name": {
+          "en": "Docker reachable",
+          "de": "Docker erreichbar"
+        },
         "type": "boolean",
         "role": "indicator.connected",
         "read": true,
@@ -120,7 +135,10 @@
       "_id": "info.containerRunning",
       "type": "state",
       "common": {
-        "name": "Docker-Container läuft",
+        "name": {
+          "en": "Docker container running",
+          "de": "Docker-Container läuft"
+        },
         "type": "boolean",
         "role": "indicator",
         "read": true,
@@ -133,7 +151,10 @@
       "_id": "info.gameReady",
       "type": "state",
       "common": {
-        "name": "Valheim ist spielbereit",
+        "name": {
+          "en": "Valheim is ready",
+          "de": "Valheim ist spielbereit"
+        },
         "type": "boolean",
         "role": "indicator",
         "read": true,
@@ -146,7 +167,10 @@
       "_id": "info.containerStatus",
       "type": "state",
       "common": {
-        "name": "Docker-Status",
+        "name": {
+          "en": "Docker status",
+          "de": "Docker-Status"
+        },
         "type": "string",
         "role": "text",
         "read": true,
@@ -159,7 +183,10 @@
       "_id": "info.lastPoll",
       "type": "state",
       "common": {
-        "name": "Letzter Abruf (UTC)",
+        "name": {
+          "en": "Last poll (UTC)",
+          "de": "Letzter Abruf (UTC)"
+        },
         "type": "string",
         "role": "text",
         "read": true,
@@ -172,7 +199,10 @@
       "_id": "info.lastRestart",
       "type": "state",
       "common": {
-        "name": "Letzter erkannter Neustart (UTC)",
+        "name": {
+          "en": "Last detected restart (UTC)",
+          "de": "Letzter erkannter Neustart (UTC)"
+        },
         "type": "string",
         "role": "text",
         "read": true,
@@ -185,7 +215,10 @@
       "_id": "info.lastError",
       "type": "state",
       "common": {
-        "name": "Letzter Docker- oder State-Fehler",
+        "name": {
+          "en": "Last Docker or state error",
+          "de": "Letzter Docker- oder State-Fehler"
+        },
         "type": "string",
         "role": "text",
         "read": true,
@@ -198,7 +231,10 @@
       "_id": "info.configurationError",
       "type": "state",
       "common": {
-        "name": "Konfigurationsfehler",
+        "name": {
+          "en": "Configuration error",
+          "de": "Konfigurationsfehler"
+        },
         "type": "string",
         "role": "text",
         "read": true,
@@ -211,7 +247,10 @@
       "_id": "info.lastMumbleError",
       "type": "state",
       "common": {
-        "name": "Letzter Mumble-Fehler",
+        "name": {
+          "en": "Last Mumble error",
+          "de": "Letzter Mumble-Fehler"
+        },
         "type": "string",
         "role": "text",
         "read": true,
@@ -224,7 +263,10 @@
       "_id": "info.recentLogs",
       "type": "state",
       "common": {
-        "name": "Docker-Logvorschau",
+        "name": {
+          "en": "Docker log preview",
+          "de": "Docker-Logvorschau"
+        },
         "type": "string",
         "role": "html",
         "read": true,
@@ -237,7 +279,10 @@
       "_id": "events.lastEvent",
       "type": "state",
       "common": {
-        "name": "Letztes Ereignis",
+        "name": {
+          "en": "Latest event",
+          "de": "Letztes Ereignis"
+        },
         "type": "string",
         "role": "json",
         "read": true,
@@ -250,7 +295,10 @@
       "_id": "events.recent",
       "type": "state",
       "common": {
-        "name": "Letzte Ereignisse",
+        "name": {
+          "en": "Recent events",
+          "de": "Letzte Ereignisse"
+        },
         "type": "string",
         "role": "html",
         "read": true,
@@ -263,7 +311,10 @@
       "_id": "world.lastSuccessfulSave",
       "type": "state",
       "common": {
-        "name": "Letzter erfolgreicher Welt-Save (UTC)",
+        "name": {
+          "en": "Last successful world save (UTC)",
+          "de": "Letzter erfolgreicher Welt-Save (UTC)"
+        },
         "type": "string",
         "role": "text",
         "read": true,
@@ -276,7 +327,10 @@
       "_id": "players.observed",
       "type": "state",
       "common": {
-        "name": "Erkannte Spielerzuordnungen",
+        "name": {
+          "en": "Observed player mappings",
+          "de": "Erkannte Spielerzuordnungen"
+        },
         "type": "string",
         "role": "json",
         "read": true,
@@ -289,7 +343,10 @@
       "_id": "players.overview",
       "type": "state",
       "common": {
-        "name": "Spielerübersicht",
+        "name": {
+          "en": "Player overview",
+          "de": "Spielerübersicht"
+        },
         "type": "string",
         "role": "html",
         "read": true,
