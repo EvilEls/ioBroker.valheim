@@ -126,15 +126,19 @@ class ValheimAdapter extends Adapter {
         return event;
     }
 
-    rosterText() {
+    roster() {
         const observed = this.observed;
         const manual = this.reader.manualPlayers;
         const ids = [...new Set([...observed.keys(), ...manual.keys()])].sort();
         return ids.map(id => {
             const player = observed.get(id);
-            const online = this.reader.online.has(id) && this.containerStatus === 'running' ? ' online' : '';
-            return `${id}  ${manual.get(id) || player?.characterName || ''}${online}`
-                + (player ? `  |  Log: ${player.characterName}  |  zuletzt: ${player.lastSeen}` : '');
+            return {
+                id,
+                name: manual.get(id) || player?.characterName || '',
+                online: this.reader.online.has(id) && this.containerStatus === 'running',
+                observedName: player?.characterName || '',
+                lastSeen: player?.lastSeen || '',
+            };
         });
     }
 
@@ -171,7 +175,9 @@ class ValheimAdapter extends Adapter {
                 const event = this.reader.parse(line, ts);
                 if (!event) continue;
                 this.record(event, ts);
-                this.recentEvents.unshift(`${ts}  ${event.type}  ${event.displayName || event.player || event.eventName || ''}`);
+                this.recentEvents.unshift({
+                    ts, type: event.type, detail: event.displayName || event.player || event.eventName || '',
+                });
                 if (event.type === 'world.saved' && ts > lastSave) lastSave = ts;
                 if (event.type === 'server.restarted' && ts > lastRestart) lastRestart = ts;
                 if (ts >= this.started) live.push({ ...event, id: randomUUID(), source: 'valheim', ts });
@@ -215,14 +221,19 @@ class ValheimAdapter extends Adapter {
                 await this.setTarget('event', value);
             }
             const filter = String(this.config.logFilter ?? '').toLowerCase();
-            const rawLogs = snapshot.entries
-                .filter(entry => safeLogLine(entry.line).toLowerCase().includes(filter))
-                .slice(-this.logLines).reverse().map(entry => `${entry.ts}  ${safeLogLine(entry.line)}`);
+            const rawLogs = snapshot.entries.map(({ ts, line }) => ({ ts, line: safeLogLine(line) }))
+                .filter(entry => entry.line.toLowerCase().includes(filter))
+                .slice(-this.logLines).reverse();
+            const players = this.roster();
             await Promise.all([
                 this.setStateChangedAsync('players.observed', JSON.stringify(Object.fromEntries(this.observed)), true),
-                this.setStateChangedAsync('players.overview', htmlLines(this.rosterText()), true),
-                this.setStateChangedAsync('info.recentLogs', htmlLines(rawLogs), true),
-                this.setStateChangedAsync('events.recent', htmlLines(this.recentEvents), true),
+                this.setStateChangedAsync('players.overview', htmlLines(players.map(player =>
+                    `${player.id}  ${player.name}${player.online ? ' online' : ''}`
+                    + (player.lastSeen ? `  |  Log: ${player.observedName}  |  zuletzt: ${player.lastSeen}` : ''))), true),
+                this.setStateChangedAsync('info.recentLogs', htmlLines(rawLogs.map(({ ts, line }) => `${ts}  ${line}`)), true),
+                this.setStateChangedAsync('events.recent', htmlLines(this.recentEvents.map(({ ts, type, detail }) =>
+                    `${ts}  ${type}  ${detail}`)), true),
+                this.setStateChangedAsync('info.dashboard', JSON.stringify({ players, logs: rawLogs, events: this.recentEvents }), true),
                 this.setStateChangedAsync('info.containerStatus', snapshot.status, true),
                 this.setStateChangedAsync('info.containerRunning', snapshot.status === 'running', true),
                 this.setStateChangedAsync('info.gameReady', snapshot.status === 'running' && this.reader.ready, true),

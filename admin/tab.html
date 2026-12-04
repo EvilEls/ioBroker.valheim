@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Valheim</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <script defer src="../../lib/js/socket.io.js"></script>
+    <script defer src="dashboard.js"></script>
+</head>
+<body>
+    <main>
+        <header class="page-header">
+            <img src="valheim.svg" alt="" width="44" height="44">
+            <h1>Valheim</h1>
+            <span id="instance" class="instance"></span>
+            <span id="connection" class="connection" role="status"></span>
+        </header>
+        <p id="notice" class="notice" role="status" hidden></p>
+        <dl class="status-grid">
+            <div><dt>Docker</dt><dd id="docker"></dd></div>
+            <div><dt data-label="server">Game server</dt><dd id="ready"></dd></div>
+            <div><dt data-label="lastSave">Last world save</dt><dd id="save"></dd></div>
+            <div><dt data-label="lastRestart">Last restart</dt><dd id="restart"></dd></div>
+            <div><dt data-label="lastPoll">Last poll</dt><dd id="poll"></dd></div>
+        </dl>
+        <ul id="errors" class="errors" hidden></ul>
+        <section class="activity" aria-label="Valheim">
+            <div class="views" id="views">
+                <button type="button" data-view="events" data-label="events" aria-pressed="true">Events</button>
+                <button type="button" data-view="logs" data-label="logs" aria-pressed="false">Docker logs</button>
+                <button type="button" data-view="players" data-label="players" aria-pressed="false">Players</button>
+            </div>
+            <div class="toolbar">
+                <label class="search"><span data-label="search">Search</span><input id="search" type="search"></label>
+                <label id="categoryControl"><span data-label="category">Category</span>
+                    <select id="category">
+                        <option value="" data-label="all">All events</option>
+                        <option value="player" data-label="players">Players</option>
+                        <option value="world" data-label="world">World</option>
+                        <option value="server" data-label="server">Game server</option>
+                        <option value="backup" data-label="backup">Backup</option>
+                        <option value="error" data-label="errors">Errors</option>
+                    </select>
+                </label>
+                <span id="count" class="count"></span>
+            </div>
+            <div id="entries"></div>
+        </section>
+    </main>
+</body>
+</html>

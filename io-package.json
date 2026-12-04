@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "valheim",
-    "version": "0.1.5",
+    "version": "0.1.6",
     "titleLang": {
       "en": "Valheim",
       "de": "Valheim"
@@ -46,7 +46,6 @@
         "de": "Valheim",
         "en": "Valheim"
       },
-      "link": "jsonTab.json",
       "order": 130
     }
   },
@@ -272,6 +271,21 @@
         "read": true,
         "write": false,
         "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.dashboard",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Dashboard data",
+          "de": "Übersichtsdaten"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false
       },
       "native": {}
     },

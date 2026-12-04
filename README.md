@@ -21,7 +21,7 @@ Monitor a Valheim dedicated server in ioBroker and send selected events to Mumbl
    sudo -u iobroker sudo -n /usr/local/libexec/iobroker-valheim-docker status
    ```
 
-3. Open **Valheim** in the Admin sidebar and check **Docker status** and **Recent Docker log lines**.
+3. Open **Valheim** in the Admin sidebar. The status cards show Docker, game readiness, the last save, restart and poll. Use **Events**, **Docker logs** and **Players** to switch views. Each view is searchable, and events can also be filtered by category. The dashboard displays times in your browser's local time zone. Hover over a timestamp to see its original UTC value.
 
 The helper can read status and logs for the fixed `valheim` container. The adapter writes states directly through ioBroker. If you previously used the standalone reader, stop it before using the same output states here.
 

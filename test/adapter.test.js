@@ -78,7 +78,7 @@ test('repeated Docker snapshots append new lines without replaying identical tim
     assert.equal(marked.gameStatus, 'starting');
 });
 
-test('the Admin settings and dashboard text have translations in both languages', () => {
+test('the Admin settings have translations in both languages', () => {
     const english = require('../admin/i18n/en/translations.json');
     const german = require('../admin/i18n/de/translations.json');
     const keys = new Set(['label', 'title', 'help', 'trueText', 'falseText', 'validatorErrorText', 'placeholder']);
@@ -91,10 +91,9 @@ test('the Admin settings and dashboard text have translations in both languages'
             }
         }
     };
-    for (const file of [require('../admin/jsonTab.json'), require('../admin/jsonConfig.json')]) {
-        assert.equal(file.i18n, 'i18n');
-        visit(file);
-    }
+    const config = require('../admin/jsonConfig.json');
+    assert.equal(config.i18n, 'i18n');
+    visit(config);
 });
 
 test('delays, cancellation and minimum gaps apply per Mumble channel', () => {
@@ -243,6 +242,12 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     assert.equal(JSON.parse(store.get('players.observed'))[steamId].characterName, 'Klotz');
     assert.match(store.get('info.recentLogs'), /&lt;script&gt;/);
     assert.doesNotMatch(store.get('info.recentLogs'), /SECRET/);
+    const dashboard = JSON.parse(store.get('info.dashboard'));
+    assert.deepEqual(dashboard.players.map(player => [player.id, player.name, player.observedName]),
+        [[steamId, 'Freya', 'Klotz']]);
+    assert.deepEqual(dashboard.events.map(event => event.type), ['world.saved', 'player.joined', 'server.ready']);
+    assert.ok(dashboard.logs.some(entry => entry.line.includes('<script>')));
+    assert.doesNotMatch(JSON.stringify(dashboard.logs), /SECRET/);
     let imported;
     await instance.onAdminMessage({ command: 'importPlayers', from: 'test', callback: response => { imported = response; } });
     assert.deepEqual(imported.native.players, [{ steamId, characterName: 'Freya' }]);
