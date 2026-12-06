@@ -123,7 +123,7 @@ test('all supported events use a bold name and a tag without turning player name
         player: 'Freyja', eventId: 'army_moder', eventName: 'Drachenangriff',
         version: '0.221.1', networkVersion: 40,
     };
-    for (const type of Object.keys(eventLabels)) {
+    for (const type of Object.keys(eventLabels).filter(type => type !== 'server.join_code_changed')) {
         const message = renderMessage({ ...fields, type });
         assert.match(message, /\*\*[^*]+\*\*.* · `[A-Z ]+`$/);
         assert.doesNotMatch(message, /[\r\n]/);
@@ -139,7 +139,7 @@ test('all supported events use a bold name and a tag without turning player name
 test('every message has an editor entry and saved overrides reach the posting queue', () => {
     const settings = require('../admin/jsonConfig.json').items.messageTemplates.items;
     assert.deepEqual(Object.keys(templateFields), [...Object.keys(eventLabels), 'adapter.test']);
-    for (const field of Object.values(templateFields)) {
+    for (const field of [...Object.values(templateFields), 'templateJoinCodeChangedDe']) {
         assert.equal(settings[field].type, 'text');
         assert.equal(settings[field].default, meta.native[field]);
         assert.ok(settings[field].minRows >= 2);
@@ -159,6 +159,26 @@ test('every message has an editor entry and saved overrides reach the posting qu
         'Server 0.221.1 / protocol 40');
     assert.equal(renderMessage({ type: 'player.left', player: 'Freya' }, templates), '**Freya** left Valheim · `LEAVE`');
     assert.equal(renderMessage({ type: 'world.random_event', eventId: 'new_raid' }), '⚔️ **new_raid** has started · `RAID`');
+});
+
+test('join code notifications use the selected language and respect the posting rule', () => {
+    const event = { type: 'server.join_code_changed', joinCode: '012345' };
+    const english = 'Joincode changed:\n🗝️ New Server Joincode: **012345** · `JOINCODE`';
+    const german = 'Joincode geändert:\n🗝️ Neuer Server-Joincode: **012345** · `JOINCODE`';
+    assert.equal(renderMessage(event), english);
+    assert.equal(renderMessage(event, { joinCodeLanguage: 'de', templateJoinCodeChangedDe: '' }), german);
+    assert.equal(renderMessage(event, { joinCodeLanguage: 'de', templateJoinCodeChangedDe: 'Code {{joinCode}}' }), 'Code 012345');
+
+    const disabled = new PostingQueue('7', [{ eventType: event.type, enabled: false }], 0);
+    disabled.add(event, 1000);
+    assert.equal(disabled.next(), undefined);
+    const queue = new PostingQueue('7', [{ eventType: event.type, channel: '8', delay: 5 }], 0, { joinCodeLanguage: 'de' });
+    queue.add(event, 1000);
+    assert.equal(queue.take(5999), undefined);
+    assert.equal(queue.take(6000).message, german);
+    queue.add(event, 7000);
+    queue.dropJoinCode();
+    assert.equal(queue.next(), undefined);
 });
 
 test('Mumbot builds the documented HTTP requests with key, channel ID and JSON', async () => {
@@ -232,10 +252,14 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     finally { Module._load = originalLoad; docker.readDocker = originalRead; }
     t.after(() => instance.emit('unload', () => {}));
 
+    const notifications = [];
+    instance.posting = new PostingQueue('7', [{ eventType: 'server.join_code_changed' }], 0);
+    instance.mumbot = { post: async (channel, message) => notifications.push({ channel, message }) };
     await instance.initialize();
     clearTimeout(instance.pollTimer);
     assert.equal(store.get('info.gameReady'), true);
     assert.equal(store.get('info.joinCode'), '012345');
+    assert.equal(instance.posting.next(), undefined);
     assert.equal(store.get(meta.native.saveState), now);
     assert.equal(JSON.parse(store.get(meta.native.eventState)).type, 'world.saved');
     const targetEvents = writes.filter(([id]) => id === meta.native.eventState).map(([, value]) => JSON.parse(value));
@@ -261,10 +285,21 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     snapshot.entries.push({ ts: now, line: 'Session "Valheim" registered with join code 234567' });
     await instance.poll();
     assert.equal(store.get('info.joinCode'), '234567');
+    await instance.sendNext();
+    assert.deepEqual(notifications, [{
+        channel: 7, message: 'Joincode changed:\n🗝️ New Server Joincode: **234567** · `JOINCODE`',
+    }]);
+    snapshot.entries.push({ ts: now, line: 'Session "Valheim" with join code 234567 and IP 203.0.113.1:2456 is active with 1 player(s)' });
+    await instance.poll();
+    assert.equal(instance.posting.next(), undefined);
+    snapshot.entries.push({ ts: now, line: 'Session "Valheim" registered with join code 345678' });
+    await instance.poll();
+    assert.ok(instance.posting.next());
 
     snapshot.entries.push({ ts: now, line: "supervisord: spawned: 'valheim-server' with pid 121" });
     await instance.poll();
     assert.equal(store.get('info.joinCode'), '');
+    assert.equal(instance.posting.next(), undefined);
 
     snapshot.gameStatus = 'stopping';
     await instance.poll();

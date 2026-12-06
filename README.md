@@ -23,7 +23,7 @@ Monitor a Valheim dedicated server in ioBroker and send selected events to Mumbl
 
 3. Open **Valheim** in the Admin sidebar. The status cards show Docker, game readiness, the last save, restart and poll. Use **Events**, **Docker logs** and **Players** to switch views. Each view is searchable, and events can also be filtered by category. The dashboard displays times in your browser's local time zone. Hover over a timestamp to see its original UTC value.
 
-The **Docker logs** toolbar shows the current crossplay join code when Valheim has logged it within the adapter's Docker log window. The adapter also stores it as a string in `valheim.0.info.joinCode`. The code is redacted in the log preview and omitted from Mumble notifications. [Valheim crossplay guide](https://www.valheimgame.com/support/crossplay-faq/)
+The **Docker logs** toolbar shows the current crossplay join code when Valheim has logged it within the adapter's Docker log window. The adapter also stores it as a string in `valheim.0.info.joinCode`. The code is redacted in the log preview. [Valheim crossplay guide](https://www.valheimgame.com/support/crossplay-faq/)
 
 The helper can read status and logs for the fixed `valheim` container. The adapter writes states directly through ioBroker. If you previously used the standalone reader, stop it before using the same output states here.
 
@@ -55,14 +55,22 @@ Open **Players** to see observed Steam IDs, character names, and last seen times
 
 For example, route **Player joined** to your Valheim channel after 15 seconds and **World save failed** to an admin channel immediately. If the adapter observes the player leaving before the delayed join is sent, it cancels that message. The pending queue lives in memory and clears when the adapter restarts.
 
+To announce a new crossplay code, add an enabled **Crossplay join code changed** posting rule. Leave the channel blank to use the default channel. Repeated log lines with the same code do not trigger another message. On the first poll, a code already in the logs is treated as the baseline unless it differs from a code already stored in ioBroker. A pending notification is discarded when the code is replaced or becomes unavailable.
+
 ### Message templates
 
-The **Message templates** tab has one editable template per event, including the test message. Defaults are English and use bold names and short event tags. Save your changes to use them for automatic posts. Clear an individual template to use its default again. The test button uses the test template currently in the form and the saved Mumbot credentials.
+The **Message templates** tab has editable templates for events and the test message. Defaults are English and use bold names and short event tags. Join code notifications have separate English and German templates. Use **Join code notification language** to select which one is sent. Save your changes to use them for automatic posts. Clear an individual template to use its default again. The test button uses the test template currently in the form and the saved Mumbot credentials.
 
 > **Freya** joined Valheim · `JOIN`  
 > **Freya** is back · `RESPAWN`  
 > ⚔️ **Drake raid** has started · `RAID`  
 > ⚠️ **Valheim** could not save the world · `SAVE FAILED`
+
+> Joincode changed:  
+> 🗝️ New Server Joincode: **012345** · `JOINCODE`
+
+> Joincode geändert:  
+> 🗝️ Neuer Server-Joincode: **012345** · `JOINCODE`
 
 In the editor, write `**{{player}}** joined Valheim` to make the name bold. Mumbot also supports inline code, lists, and line breaks. [Supported Markdown](https://github.com/Mumcord/mumbot/blob/main/docs/http-api.md#message-format)
 
@@ -72,6 +80,7 @@ In the editor, write `**{{player}}** joined Valheim` to make the name bold. Mumb
 | Raid / random event | `{{eventName}}`, `{{eventId}}` |
 | Successful world save | `{{durationMs}}` when reported |
 | Server version | `{{version}}`, `{{networkVersion}}` |
+| Crossplay join code changed | `{{joinCode}}` |
 
 ### Backup completion
 
@@ -100,6 +109,8 @@ If you already use the hook, append the marker command. The event indicates that
 | World | `world.random_event`, `world.saved`, `world.save_failed`, `world.legacy_loaded` |
 | Server | `server.version`, `server.ready`, `server.restarted` |
 | Backup | `server.backup.started`, `server.backup.finished`, `server.backup.failed` |
+
+The `server.join_code_changed` type is a posting rule for Mumble. Read the current code from `info.joinCode`.
 
 ## Troubleshooting
 

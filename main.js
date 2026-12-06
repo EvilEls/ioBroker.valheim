@@ -86,6 +86,9 @@ class ValheimAdapter extends Adapter {
         }
         this.lastSave = (await this.getStateAsync('world.lastSuccessfulSave'))?.val || '';
         this.lastRestart = (await this.getStateAsync('info.lastRestart'))?.val || '';
+        const previousJoinCode = (await this.getStateAsync('info.joinCode'))?.val;
+        this.lastKnownJoinCode = typeof previousJoinCode === 'string' && /^\d{6}$/.test(previousJoinCode)
+            ? previousJoinCode : '';
         this.lastMumbleError = '';
         if (this.config.mumbleEnabled) {
             try {
@@ -189,10 +192,7 @@ class ValheimAdapter extends Adapter {
             }
             for (const event of live) {
                 if (event.type === 'server.version' || event.type === 'server.restarted') this.posting?.dropJoins();
-                if (this.posting?.add(event, Date.now())) {
-                    this.lastMumbleError = 'Die Mumble-Warteschlange ist voll.';
-                    await this.setStateAsync('info.lastMumbleError', this.lastMumbleError, true);
-                }
+                await this.enqueuePost(event);
             }
             if (snapshot.status !== 'running') {
                 this.reader.reset();
@@ -228,6 +228,7 @@ class ValheimAdapter extends Adapter {
             const players = this.roster();
             const joinCode = snapshot.status === 'running' && (!snapshot.gameStatus || snapshot.gameStatus === 'running')
                 ? this.reader.joinCode : '';
+            if (!joinCode || joinCode !== this.lastKnownJoinCode) this.posting?.dropJoinCode();
             await Promise.all([
                 this.setStateChangedAsync('players.observed', JSON.stringify(Object.fromEntries(this.observed)), true),
                 this.setStateChangedAsync('players.overview', htmlLines(players.map(player =>
@@ -244,9 +245,17 @@ class ValheimAdapter extends Adapter {
                 this.setStateChangedAsync('info.connection', true, true),
                 this.setStateChangedAsync('info.lastError', [...new Set(this.targetErrors)].join(' '), true),
             ]);
+            if (joinCode && joinCode !== this.lastKnownJoinCode) {
+                if (this.joinCodeInitialized || this.lastKnownJoinCode) {
+                    await this.enqueuePost({ type: 'server.join_code_changed', joinCode });
+                }
+                this.lastKnownJoinCode = joinCode;
+            }
+            this.joinCodeInitialized = true;
         } catch (error) {
             if (!this.controller.signal.aborted) {
                 this.containerStatus = 'unavailable';
+                this.posting?.dropJoinCode();
                 await Promise.allSettled([
                     this.setStateChangedAsync('info.connection', false, true),
                     this.setStateChangedAsync('info.gameReady', false, true),
@@ -262,6 +271,13 @@ class ValheimAdapter extends Adapter {
                 this.pollTimer = setTimeout(() => void this.poll(), this.interval);
                 this.schedulePost();
             }
+        }
+    }
+
+    async enqueuePost(event) {
+        if (this.posting?.add(event, Date.now())) {
+            this.lastMumbleError = 'Die Mumble-Warteschlange ist voll.';
+            await this.setStateAsync('info.lastMumbleError', this.lastMumbleError, true);
         }
     }
 

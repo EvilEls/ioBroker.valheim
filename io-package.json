@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "valheim",
-    "version": "0.1.7",
+    "version": "0.1.8",
     "titleLang": {
       "en": "Valheim",
       "de": "Valheim"
@@ -63,6 +63,7 @@
     "manualChannel": "",
     "minimumGap": 5,
     "rules": [],
+    "joinCodeLanguage": "en",
     "templatePlayerJoined": "**{{player}}** joined Valheim · `JOIN`",
     "templatePlayerLeft": "**{{player}}** left Valheim · `LEAVE`",
     "templatePlayerDied": "**{{player}}** died · `DEATH`",
@@ -77,6 +78,8 @@
     "templateBackupStarted": "**Valheim** is creating a backup · `BACKUP START`",
     "templateBackupFinished": "**Valheim** completed the backup · `BACKUP OK`",
     "templateBackupFailed": "⚠️ **Valheim** could not complete the backup · `BACKUP FAILED`",
+    "templateJoinCodeChanged": "Joincode changed:\n🗝️ New Server Joincode: **{{joinCode}}** · `JOINCODE`",
+    "templateJoinCodeChangedDe": "Joincode geändert:\n🗝️ Neuer Server-Joincode: **{{joinCode}}** · `JOINCODE`",
     "templateTest": "**Valheim** sent a test message from ioBroker · `TEST`"
   },
   "encryptedNative": [

@@ -1,6 +1,6 @@
 {
   "name": "iobroker.valheim",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Valheim server status and events for ioBroker, with optional Mumble notifications",
   "author": "EvilEls",
   "license": "MIT",

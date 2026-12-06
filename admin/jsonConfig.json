@@ -220,6 +220,10 @@
                 {
                   "label": "Backup failed",
                   "value": "server.backup.failed"
+                },
+                {
+                  "label": "Crossplay join code changed",
+                  "value": "server.join_code_changed"
                 }
               ],
               "default": "player.joined",
@@ -250,7 +254,7 @@
       "items": {
         "_templateInfo": {
           "type": "staticText",
-          "label": "Save templates to use them for automatic posts. Empty fields use the English default. Markdown is supported.",
+          "label": "Save templates to use them for automatic posts. Empty fields use their defaults. Markdown is supported.",
           "sm": 12
         },
         "templatePlayerJoined": {
@@ -381,6 +385,36 @@
           "type": "text",
           "label": "Backup failed",
           "default": "⚠️ **Valheim** could not complete the backup · `BACKUP FAILED`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "joinCodeLanguage": {
+          "type": "select",
+          "label": "Join code notification language",
+          "options": [
+            { "label": "English", "value": "en" },
+            { "label": "German", "value": "de" }
+          ],
+          "default": "en",
+          "sm": 12
+        },
+        "templateJoinCodeChanged": {
+          "type": "text",
+          "label": "Join code changed (English)",
+          "help": "Available placeholder: {{joinCode}}",
+          "default": "Joincode changed:\n🗝️ New Server Joincode: **{{joinCode}}** · `JOINCODE`",
+          "minRows": 2,
+          "maxRows": 6,
+          "maxLength": 1500,
+          "sm": 6
+        },
+        "templateJoinCodeChangedDe": {
+          "type": "text",
+          "label": "Join code changed (German)",
+          "help": "Available placeholder: {{joinCode}}",
+          "default": "Joincode geändert:\n🗝️ Neuer Server-Joincode: **{{joinCode}}** · `JOINCODE`",
           "minRows": 2,
           "maxRows": 6,
           "maxLength": 1500,
