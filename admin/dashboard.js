@@ -11,6 +11,7 @@ const labels = {
     lastRestart: ['Last restart', 'Letzter Neustart'], lastPoll: ['Last poll', 'Letzter Abruf'],
     events: ['Events', 'Ereignisse'], logs: ['Docker logs', 'Docker-Logs'], players: ['Players', 'Spieler'],
     search: ['Search', 'Suche'], category: ['Category', 'Kategorie'], all: ['All events', 'Alle Ereignisse'],
+    joinCode: ['Crossplay join code', 'Crossplay-Joincode'], noJoinCode: ['Unavailable', 'Kein Code verfügbar'],
     world: ['World', 'Welt'], backup: ['Backup', 'Backup'], errors: ['Errors', 'Fehler'],
     date: ['Local time', 'Ortszeit'], event: ['Event', 'Ereignis'], detail: ['Details', 'Details'],
     line: ['Log line', 'Logzeile'], character: ['Character', 'Charakter'], steam: ['Steam ID', 'Steam-ID'],
@@ -44,7 +45,7 @@ const labels = {
 };
 
 const stateIds = [
-    'info.dashboard', 'info.connection', 'info.containerStatus', 'info.gameReady', 'info.lastPoll',
+    'info.dashboard', 'info.connection', 'info.containerStatus', 'info.gameReady', 'info.lastPoll', 'info.joinCode',
     'world.lastSuccessfulSave', 'info.lastRestart', 'info.lastError', 'info.configurationError', 'info.lastMumbleError',
 ].map(id => `${namespace}.${id}`);
 const trackedIds = new Set(stateIds);
@@ -109,6 +110,10 @@ function renderStatus() {
     byId('save').replaceChildren(time(get('world.lastSuccessfulSave')));
     byId('restart').replaceChildren(time(get('info.lastRestart')));
     byId('poll').replaceChildren(time(get('info.lastPoll')));
+    const joinCode = connection === 'connected' && get('info.connection') === true && status === 'running'
+        ? get('info.joinCode') : '';
+    byId('joinCodeDisplay').hidden = view !== 'logs';
+    byId('joinCode').textContent = typeof joinCode === 'string' && /^\d{6}$/.test(joinCode) ? joinCode : t('noJoinCode');
     const message = connection === 'disconnected' || connection === 'readError' ? t(connection)
         : get('info.connection') === false ? t('stale')
             : connection === 'connected' && !dashboard ? t('waiting') : '';

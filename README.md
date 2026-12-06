@@ -23,6 +23,8 @@ Monitor a Valheim dedicated server in ioBroker and send selected events to Mumbl
 
 3. Open **Valheim** in the Admin sidebar. The status cards show Docker, game readiness, the last save, restart and poll. Use **Events**, **Docker logs** and **Players** to switch views. Each view is searchable, and events can also be filtered by category. The dashboard displays times in your browser's local time zone. Hover over a timestamp to see its original UTC value.
 
+The **Docker logs** toolbar shows the current crossplay join code when Valheim has logged it within the adapter's Docker log window. The adapter also stores it as a string in `valheim.0.info.joinCode`. The code is redacted in the log preview and omitted from Mumble notifications. [Valheim crossplay guide](https://www.valheimgame.com/support/crossplay-faq/)
+
 The helper can read status and logs for the fixed `valheim` container. The adapter writes states directly through ioBroker. If you previously used the standalone reader, stop it before using the same output states here.
 
 To update the adapter, reinstall from the GitHub URL in Admin. If your installed helper came from 0.1.0, update your checkout and repeat its `sudo install` command so the readiness check can read the Docker image's status marker. The sudoers rule still applies.

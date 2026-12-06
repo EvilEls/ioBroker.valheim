@@ -218,6 +218,7 @@ test('adapter polls, writes target and own states, preserves manual names, and k
             { ts: now, line: joined }, { ts: now, line: spawn },
             { ts: now, line: 'World save (5/5) done. Total time [612ms]' },
             { ts: now, line: 'join code SECRET <script>' },
+            { ts: now, line: 'Session "Valheim" with join code 012345 and IP 203.0.113.1:2456 is active with 1 player(s)' },
         ],
     };
     const originalLoad = Module._load;
@@ -234,6 +235,7 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     await instance.initialize();
     clearTimeout(instance.pollTimer);
     assert.equal(store.get('info.gameReady'), true);
+    assert.equal(store.get('info.joinCode'), '012345');
     assert.equal(store.get(meta.native.saveState), now);
     assert.equal(JSON.parse(store.get(meta.native.eventState)).type, 'world.saved');
     const targetEvents = writes.filter(([id]) => id === meta.native.eventState).map(([, value]) => JSON.parse(value));
@@ -248,11 +250,21 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     assert.deepEqual(dashboard.events.map(event => event.type), ['world.saved', 'player.joined', 'server.ready']);
     assert.ok(dashboard.logs.some(entry => entry.line.includes('<script>')));
     assert.doesNotMatch(JSON.stringify(dashboard.logs), /SECRET/);
+    assert.doesNotMatch(store.get('info.recentLogs'), /012345/);
+    assert.doesNotMatch(JSON.stringify(dashboard), /012345/);
     let imported;
     await instance.onAdminMessage({ command: 'importPlayers', from: 'test', callback: response => { imported = response; } });
     assert.deepEqual(imported.native.players, [{ steamId, characterName: 'Freya' }]);
     await instance.poll();
     assert.equal(writes.length, 3);
+
+    snapshot.entries.push({ ts: now, line: 'Session "Valheim" registered with join code 234567' });
+    await instance.poll();
+    assert.equal(store.get('info.joinCode'), '234567');
+
+    snapshot.entries.push({ ts: now, line: "supervisord: spawned: 'valheim-server' with pid 121" });
+    await instance.poll();
+    assert.equal(store.get('info.joinCode'), '');
 
     snapshot.gameStatus = 'stopping';
     await instance.poll();
@@ -266,6 +278,7 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     snapshot.entries = [{ ts: now, line: 'Routine log line without startup banner' }];
     await instance.poll();
     assert.equal(store.get('info.gameReady'), true);
+    assert.equal(store.get('info.joinCode'), '');
     assert.equal(writes.length, 3);
 
     instance.config.mumbotKey = 'fixture-key';

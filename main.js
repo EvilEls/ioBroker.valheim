@@ -13,7 +13,7 @@ const steamIdPattern = /^\d{17}$/;
 
 function safeLogLine(line) {
     return line
-        .replace(/(\bjoin code\s+)\S+/gi, '$1[ausgeblendet]')
+        .replace(/(\bjoin code(?:\s*[:=]\s*|\s+))\S+/gi, '$1[ausgeblendet]')
         .replace(/(\b(?:SERVER_PASS\s*=|-password\s+|password\s*=\s*))(?:"[^"]*"|'[^']*'|\S+)/gi, '$1[ausgeblendet]')
         .slice(0, 1000);
 }
@@ -185,6 +185,7 @@ class ValheimAdapter extends Adapter {
             if (snapshot.gameStatus) {
                 this.reader.ready = snapshot.gameStatus === 'running';
                 this.reader.wasReady ||= this.reader.ready;
+                if (['stopping', 'stopped'].includes(snapshot.gameStatus)) this.reader.joinCode = '';
             }
             for (const event of live) {
                 if (event.type === 'server.version' || event.type === 'server.restarted') this.posting?.dropJoins();
@@ -225,6 +226,8 @@ class ValheimAdapter extends Adapter {
                 .filter(entry => entry.line.toLowerCase().includes(filter))
                 .slice(-this.logLines).reverse();
             const players = this.roster();
+            const joinCode = snapshot.status === 'running' && (!snapshot.gameStatus || snapshot.gameStatus === 'running')
+                ? this.reader.joinCode : '';
             await Promise.all([
                 this.setStateChangedAsync('players.observed', JSON.stringify(Object.fromEntries(this.observed)), true),
                 this.setStateChangedAsync('players.overview', htmlLines(players.map(player =>
@@ -237,6 +240,7 @@ class ValheimAdapter extends Adapter {
                 this.setStateChangedAsync('info.containerStatus', snapshot.status, true),
                 this.setStateChangedAsync('info.containerRunning', snapshot.status === 'running', true),
                 this.setStateChangedAsync('info.gameReady', snapshot.status === 'running' && this.reader.ready, true),
+                this.setStateChangedAsync('info.joinCode', joinCode, true),
                 this.setStateChangedAsync('info.connection', true, true),
                 this.setStateChangedAsync('info.lastError', [...new Set(this.targetErrors)].join(' '), true),
             ]);
@@ -246,6 +250,7 @@ class ValheimAdapter extends Adapter {
                 await Promise.allSettled([
                     this.setStateChangedAsync('info.connection', false, true),
                     this.setStateChangedAsync('info.gameReady', false, true),
+                    this.setStateChangedAsync('info.joinCode', '', true),
                     this.setStateChangedAsync('info.containerRunning', false, true),
                     this.setStateChangedAsync('info.containerStatus', 'unavailable', true),
                     this.setStateChangedAsync('info.lastError', error.message.slice(0, 1000), true),
