@@ -1,4 +1,11 @@
 {
+  "Announce Joincode in channel description": "Joincode in der Kanalbeschreibung anzeigen",
+  "Mumble Server instance for the join code": "Mumble-Server-Instanz für den Joincode",
+  "Channel for the join code description": "Zielkanal für die Joincode-Beschreibung",
+  "Select a running Mumble Server instance.": "Wähle eine laufende Mumble-Server-Instanz aus.",
+  "Leave blank to use the configured default channel ID.": "Leer lassen, um die konfigurierte Standardkanal-ID zu verwenden.",
+  "Use the default channel": "Standardkanal verwenden",
+  "Join code description error": "Fehler der Joincode-Kanalbeschreibung",
   "Docker & states": "Docker & States",
   "Log polling interval (seconds)": "Log-Polling (Sekunden)",
   "Lines in the log preview": "Zeilen in der Logansicht",

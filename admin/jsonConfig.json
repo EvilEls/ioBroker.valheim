@@ -116,6 +116,42 @@
           "placeholder": "1 or #1",
           "sm": 6
         },
+        "joinCodeInDescription": {
+          "type": "checkbox",
+          "label": "Announce Joincode in channel description",
+          "sm": 12
+        },
+        "joinCodeDescriptionInstance": {
+          "type": "selectSendTo",
+          "command": "mumbleDescriptionInstances",
+          "label": "Mumble Server instance for the join code",
+          "hidden": "!data.joinCodeInDescription",
+          "validator": "!data.joinCodeInDescription || /^mumble-server\\.\\d+$/.test(data.joinCodeDescriptionInstance || '')",
+          "validatorErrorText": "Select a running Mumble Server instance.",
+          "manual": false,
+          "sm": 6
+        },
+        "joinCodeDescriptionChannel": {
+          "type": "selectSendTo",
+          "command": "mumbleDescriptionChannels",
+          "label": "Channel for the join code description",
+          "help": "Leave blank to use the configured default channel ID.",
+          "hidden": "!data.joinCodeInDescription",
+          "disabled": "!data.joinCodeDescriptionInstance",
+          "alsoDependsOn": ["joinCodeDescriptionInstance"],
+          "jsonData": "{\"instance\":${JSON.stringify(data.joinCodeDescriptionInstance ?? '')}}",
+          "manual": false,
+          "sm": 6
+        },
+        "_joinCodeDescriptionError": {
+          "type": "state",
+          "label": "Join code description error",
+          "oid": "info.lastJoinCodeDescriptionError",
+          "control": "text",
+          "hidden": "!data.joinCodeInDescription",
+          "readOnly": true,
+          "sm": 12
+        },
         "minimumGap": {
           "type": "number",
           "label": "Minimum gap per channel (seconds)",

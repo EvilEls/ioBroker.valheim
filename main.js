@@ -6,6 +6,7 @@ const { readDocker, LogCursor, normalizeTimestamp } = require('./lib/docker');
 const { EventReader } = require('./lib/events');
 const { renderMessage } = require('./lib/messageTemplates');
 const { Mumbot, PostingQueue, boundedSeconds, defaultChannel } = require('./lib/mumble');
+const { descriptionDestination, runningInstances, channelOptions, mumbleInstance } = require('./lib/joinCodeDescription');
 
 const defaultEventState = '0_userdata.0.Valheim.lastEvent';
 const defaultSaveState = '0_userdata.0.Valheim.lastSuccessfulSave';
@@ -90,10 +91,22 @@ class ValheimAdapter extends Adapter {
         this.lastKnownJoinCode = typeof previousJoinCode === 'string' && /^\d{6}$/.test(previousJoinCode)
             ? previousJoinCode : '';
         this.lastMumbleError = '';
+        let descriptionError = '';
+        if (this.config.joinCodeInDescription === true) {
+            try {
+                this.joinCodeDestination = descriptionDestination(this.config);
+            } catch (error) {
+                descriptionError = error.message;
+            }
+        }
+        await this.setStateAsync('info.lastJoinCodeDescriptionError', descriptionError, true);
         if (this.config.mumbleEnabled) {
             try {
                 this.mumbot = new Mumbot(this.config.mumbotUrl, this.config.mumbotKey);
-                this.posting = new PostingQueue(defaultChannel(this.config), this.config.rules,
+                const rules = this.config.joinCodeInDescription === true
+                    ? (this.config.rules ?? []).filter(rule => rule.eventType !== 'server.join_code_changed')
+                    : this.config.rules;
+                this.posting = new PostingQueue(defaultChannel(this.config), rules,
                     this.config.minimumGap, this.config);
             } catch (error) {
                 configErrors.push(error.message);
@@ -246,12 +259,17 @@ class ValheimAdapter extends Adapter {
                 this.setStateChangedAsync('info.lastError', [...new Set(this.targetErrors)].join(' '), true),
             ]);
             if (joinCode && joinCode !== this.lastKnownJoinCode) {
-                if (this.joinCodeInitialized || this.lastKnownJoinCode) {
+                if (this.config.joinCodeInDescription !== true && (this.joinCodeInitialized || this.lastKnownJoinCode)) {
                     await this.enqueuePost({ type: 'server.join_code_changed', joinCode });
                 }
                 this.lastKnownJoinCode = joinCode;
             }
             this.joinCodeInitialized = true;
+            if (joinCode && this.joinCodeDestination) {
+                void this.syncJoinCodeDescription(joinCode, this.reader.joinCodeServerName || 'Valheim').catch(error => {
+                    if (!this.controller.signal.aborted) this.log.warn(error.message);
+                });
+            }
         } catch (error) {
             if (!this.controller.signal.aborted) {
                 this.containerStatus = 'unavailable';
@@ -278,6 +296,43 @@ class ValheimAdapter extends Adapter {
         if (this.posting?.add(event, Date.now())) {
             this.lastMumbleError = 'Die Mumble-Warteschlange ist voll.';
             await this.setStateAsync('info.lastMumbleError', this.lastMumbleError, true);
+        }
+    }
+
+    async syncJoinCodeDescription(joinCode, serverName) {
+        if (this.descriptionSyncing || this.controller.signal.aborted) return;
+        const { instance, channelId } = this.joinCodeDestination;
+        const language = this.config.joinCodeLanguage === 'de' ? 'de' : 'en';
+        const signature = JSON.stringify([joinCode, serverName, language]);
+        if (signature === this.descriptionSynced) return;
+        const now = Date.now();
+        if (signature === this.descriptionAttempt?.signature && now < this.descriptionAttempt.retryAt) return;
+        this.descriptionAttempt = { signature, retryAt: now + 30000 };
+        this.descriptionSynced = undefined;
+        this.descriptionSyncing = true;
+        let failure = '';
+        try {
+            const response = await this.sendToAsync(instance, 'valheimUpdateJoinCode',
+                { channelId, joinCode, serverName, language }, { timeout: 15000 });
+            if (response?.code === 'success') this.descriptionSynced = signature;
+            else {
+                const errors = {
+                    disabled: 'Valheim-Kanalbeschreibungen sind in der Mumble-Server-Instanz deaktiviert.',
+                    writeSecretRequired: 'In der Mumble-Server-Instanz fehlt ein separater Ice-Schreibschlüssel.',
+                    denied: 'Ice hat die Änderung abgelehnt. Schreibschlüssel der Mumble-Server-Instanz prüfen.',
+                    channelChanged: 'Zielkanal wurde nicht gefunden. Kanal in den Valheim-Einstellungen prüfen.',
+                    busy: 'Die Mumble-Server-Instanz aktualisiert gerade eine andere Kanalbeschreibung.',
+                };
+                failure = Object.hasOwn(errors, response?.code) ? errors[response.code]
+                    : 'Mumble-Server-Instanz konnte die Kanalbeschreibung nicht aktualisieren.';
+            }
+        } catch {
+            failure = 'Keine Antwort von der Mumble-Server-Instanz. Instanz und Ice-Verbindung prüfen.';
+        } finally {
+            this.descriptionSyncing = false;
+        }
+        if (!this.controller.signal.aborted) {
+            await this.setStateChangedAsync('info.lastJoinCodeDescriptionError', failure, true);
         }
     }
 
@@ -314,6 +369,23 @@ class ValheimAdapter extends Adapter {
         let response;
         try {
             switch (message.command) {
+                case 'mumbleDescriptionInstances': {
+                    const states = await this.getForeignStatesAsync('system.adapter.mumble-server.*.alive');
+                    response = runningInstances(states);
+                    break;
+                }
+                case 'mumbleDescriptionChannels': {
+                    const instance = message.message?.instance;
+                    if (!mumbleInstance.test(instance ?? '')) {
+                        response = [];
+                        break;
+                    }
+                    const result = await this.sendToAsync(instance, 'valheimDescriptionChannels', {}, { timeout: 8000 });
+                    response = result?.code === 'success' && Array.isArray(result.channels)
+                        ? [{ value: '', label: 'Use the default channel' }, ...channelOptions(result.channels)]
+                        : [];
+                    break;
+                }
                 case 'channels':
                 case 'checkMumbot': {
                     const channels = await new Mumbot(this.config.mumbotUrl, this.config.mumbotKey).channels();
@@ -352,7 +424,8 @@ class ValheimAdapter extends Adapter {
             if (['channels', 'checkMumbot', 'testPost'].includes(message.command)) {
                 await this.setMumbleDiagnostic(error.message);
             }
-            response = message.command === 'channels' ? [] : { error: error.message };
+            response = ['channels', 'mumbleDescriptionInstances', 'mumbleDescriptionChannels'].includes(message.command)
+                ? [] : { error: error.message };
         }
         this.sendTo(message.from, message.command, response, message.callback);
     }

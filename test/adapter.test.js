@@ -6,6 +6,7 @@ const Module = require('node:module');
 const test = require('node:test');
 const { EventReader, eventLabels } = require('../lib/events');
 const { renderMessage, templateFields } = require('../lib/messageTemplates');
+const { descriptionDestination, runningInstances, channelOptions } = require('../lib/joinCodeDescription');
 const { Mumbot, PostingQueue } = require('../lib/mumble');
 const docker = require('../lib/docker');
 const meta = require('../io-package.json');
@@ -181,6 +182,21 @@ test('join code notifications use the selected language and respect the posting 
     assert.equal(queue.next(), undefined);
 });
 
+test('the description destination uses a running-instance selector and preserves the root channel ID', () => {
+    const active = { val: true };
+    assert.deepEqual(runningInstances({
+        'system.adapter.mumble-server.0.alive': active,
+        'system.adapter.mumble-server.1.alive': { val: false },
+        'system.adapter.admin.0.alive': active,
+    }), [{ value: 'mumble-server.0', label: 'mumble-server.0' }]);
+    assert.deepEqual(descriptionDestination({
+        joinCodeDescriptionInstance: 'mumble-server.0', joinCodeDescriptionChannel: '0', defaultChannel: '7',
+    }), { instance: 'mumble-server.0', channelId: 0 });
+    assert.deepEqual(channelOptions([{ id: 0, name: 'Root', parent: -1 }, { id: 2, name: 'Valheim', parent: 0 }])[1],
+        { value: '2', label: 'Root / Valheim (#2)' });
+    assert.throws(() => descriptionDestination({ joinCodeDescriptionInstance: 'admin.0', defaultChannel: '7' }));
+});
+
 test('Mumbot builds the documented HTTP requests with key, channel ID and JSON', async () => {
     let post;
     const bot = new Mumbot('http://127.0.0.1:8080', 'fixture-key', async (url, options) => {
@@ -315,6 +331,23 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     assert.equal(store.get('info.gameReady'), true);
     assert.equal(store.get('info.joinCode'), '');
     assert.equal(writes.length, 3);
+
+    instance.config.joinCodeInDescription = true;
+    instance.config.joinCodeLanguage = 'de';
+    instance.joinCodeDestination = { instance: 'mumble-server.0', channelId: 7 };
+    const descriptions = [];
+    instance.sendToAsync = async (target, command, data) => {
+        descriptions.push({ target, command, data });
+        return { code: 'success' };
+    };
+    snapshot.entries.push({ ts: now, line: 'Session "Valheim & Friends" registered with join code 012345' });
+    await instance.poll();
+    await instance.poll();
+    assert.deepEqual(descriptions, [{
+        target: 'mumble-server.0', command: 'valheimUpdateJoinCode',
+        data: { channelId: 7, joinCode: '012345', serverName: 'Valheim & Friends', language: 'de' },
+    }]);
+    assert.equal(instance.posting.next(), undefined);
 
     instance.config.mumbotKey = 'fixture-key';
     instance.config.defaultChannel = '7';

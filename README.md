@@ -1,5 +1,7 @@
 # ioBroker.valheim
 
+[English](README.md) · [Deutsch](README.de.md)
+
 Monitor a Valheim dedicated server in ioBroker and send selected events to Mumble through [Mumbot](https://github.com/Mumcord/mumbot). The **Valheim** tab in Admin shows Docker status, game readiness, active and known players, recent events, and the latest log lines. The interface follows the Admin language and is available in English and German.
 
 ## Install
@@ -57,6 +59,14 @@ For example, route **Player joined** to your Valheim channel after 15 seconds an
 
 To announce a new crossplay code, add an enabled **Crossplay join code changed** posting rule. Leave the channel blank to use the default channel. Repeated log lines with the same code do not trigger another message. On the first poll, a code already in the logs is treated as the baseline unless it differs from a code already stored in ioBroker. A pending notification is discarded when the code is replaced or becomes unavailable.
 
+#### Show the join code in a channel description
+
+1. In [ioBroker.mumble-server](https://github.com/EvilEls/ioBroker.mumble-server) **0.2.2 or newer**, configure the separate Ice write secret and enable **Allow Valheim to update channel descriptions**.
+2. In Valheim's **Mumble** settings, enable **Announce Joincode in channel description**. Select a running Mumble Server instance and the destination channel. Leave the channel field blank to use the default channel ID configured in Valheim.
+3. Save. The first detected code is written to the channel description, and later codes update the same entry. **Join code notification language** selects the English or German label.
+
+The Mumble Server adapter reads the channel's existing description and adds a managed line such as **Valheim Crossplay Joincode:** `012345`. The description retains the last detected code when the server stops or the log is unavailable. The enabled switch routes join codes to the description only. Other Mumble posting rules continue to use Mumbot. Turn the switch off to route join code changes through the normal chat posting rule again. Any line already saved in a description can be removed in Mumble.
+
 ### Message templates
 
 The **Message templates** tab has editable templates for events and the test message. Defaults are English and use bold names and short event tags. Join code notifications have separate English and German templates. Use **Join code notification language** to select which one is sent. Save your changes to use them for automatic posts. Clear an individual template to use its default again. The test button uses the test template currently in the form and the saved Mumbot credentials.
@@ -97,6 +107,7 @@ If you already use the hook, append the marker command. The event indicates that
 | Under `valheim.0` | What it contains |
 |---|---|
 | `info.*` | Docker connection and container status, game readiness, last poll and restart, log preview, and errors. |
+| `info.joinCode`, `info.lastJoinCodeDescriptionError` | Current crossplay code and the most recent error when updating the channel description. |
 | `events.lastEvent`, `events.recent` | Latest structured event and its recent-event preview. |
 | `players.observed`, `players.overview` | Observed Steam-ID mappings and the player overview. |
 | `world.lastSuccessfulSave` | Timestamp of the latest successful world save. |

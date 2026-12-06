@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "valheim",
-    "version": "0.1.8",
+    "version": "0.1.9",
     "titleLang": {
       "en": "Valheim",
       "de": "Valheim"
@@ -64,6 +64,9 @@
     "minimumGap": 5,
     "rules": [],
     "joinCodeLanguage": "en",
+    "joinCodeInDescription": false,
+    "joinCodeDescriptionInstance": "",
+    "joinCodeDescriptionChannel": "",
     "templatePlayerJoined": "**{{player}}** joined Valheim · `JOIN`",
     "templatePlayerLeft": "**{{player}}** left Valheim · `LEAVE`",
     "templatePlayerDied": "**{{player}}** died · `DEATH`",
@@ -178,6 +181,22 @@
         "read": true,
         "write": false,
         "def": false
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.lastJoinCodeDescriptionError",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Join code description error",
+          "de": "Fehler der Joincode-Kanalbeschreibung"
+        },
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": false,
+        "def": ""
       },
       "native": {}
     },
