@@ -61,7 +61,7 @@ To announce a new crossplay code, add an enabled **Crossplay join code changed**
 
 #### Show the join code in a channel description
 
-1. In [ioBroker.mumble-server](https://github.com/EvilEls/ioBroker.mumble-server) **0.2.2 or newer**, configure the separate Ice write secret and enable **Allow Valheim to update channel descriptions**.
+1. In [ioBroker.mumble-server](https://github.com/EvilEls/ioBroker.mumble-server), configure the separate Ice write secret and enable **Allow channel description updates**. In version 0.2.2 this setting is called **Allow Valheim to update channel descriptions**.
 2. In Valheim's **Mumble** settings, enable **Announce Joincode in channel description**. Select a running Mumble Server instance and the destination channel. Leave the channel field blank to use the default channel ID configured in Valheim.
 3. Save. The first detected code is written to the channel description, and later codes update the same entry. **Join code notification language** selects the English or German label.
 
