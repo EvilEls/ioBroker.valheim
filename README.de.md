@@ -52,7 +52,7 @@ Lege für Chatmeldungen die aktivierte Posting-Regel **Crossplay-Joincode geänd
 
 ### Crossplay-Joincode in der Kanalbeschreibung
 
-1. Konfiguriere in [ioBroker.mumble-server](https://github.com/EvilEls/ioBroker.mumble-server) **ab 0.2.2** den separaten Ice-Schreibschlüssel und aktiviere **Valheim darf Kanalbeschreibungen aktualisieren**.
+1. Konfiguriere in [ioBroker.mumble-server](https://github.com/EvilEls/ioBroker.mumble-server) den separaten Ice-Schreibschlüssel und aktiviere **Änderungen an Kanalbeschreibungen zulassen**. In Version 0.2.2 heißt die Option **Valheim darf Kanalbeschreibungen aktualisieren**.
 2. Aktiviere in den Valheim-Instanzeinstellungen unter **Mumble** die Option **Joincode in der Kanalbeschreibung anzeigen**. Wähle eine laufende Mumble-Server-Instanz und den Zielkanal. Wenn das Kanalfeld leer bleibt, gilt die Standardkanal-ID aus den Valheim-Einstellungen.
 3. Speichere. Der erste erkannte Code erscheint in der Kanalbeschreibung. Spätere Änderungen ersetzen dieselbe Zeile. **Sprache für Joincode-Meldungen** steuert die deutsche oder englische Beschriftung.
 
