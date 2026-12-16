@@ -8,6 +8,9 @@ locale.dataset.theme = query.get('react') ?? (matchMedia('(prefers-color-scheme:
 
 const labels = {
     server: ['Game server', 'Spielserver'], lastSave: ['Last world save', 'Letzter Welt-Save'],
+    serverVersion: ['Valheim version', 'Valheim-Version'],
+    dockerHubUnavailable: ['Docker Hub unavailable', 'Docker Hub nicht erreichbar'],
+    dockerStable: ['Highest stable tag', 'Höchster stabiler Tag'],
     lastRestart: ['Last restart', 'Letzter Neustart'], lastPoll: ['Last poll', 'Letzter Abruf'],
     events: ['Events', 'Ereignisse'], logs: ['Docker logs', 'Docker-Logs'], players: ['Players', 'Spieler'],
     search: ['Search', 'Suche'], category: ['Category', 'Kategorie'], all: ['All events', 'Alle Ereignisse'],
@@ -46,6 +49,7 @@ const labels = {
 
 const stateIds = [
     'info.dashboard', 'info.connection', 'info.containerStatus', 'info.gameReady', 'info.lastPoll', 'info.joinCode',
+    'info.serverVersion', 'info.dockerImageLatest',
     'world.lastSuccessfulSave', 'info.lastRestart', 'info.lastError', 'info.configurationError', 'info.lastMumbleError',
 ].map(id => `${namespace}.${id}`);
 const trackedIds = new Set(stateIds);
@@ -107,6 +111,15 @@ function renderStatus() {
         status === 'running' ? 'green' : status === 'unavailable' ? 'red' : ''));
     byId('ready').replaceChildren(pill(ready === true ? t('ready') : ready === false ? t('unconfirmed') : '—',
         ready === true ? 'green' : ready === false ? 'amber' : ''));
+    const installed = status === 'running' ? getJson('info.serverVersion') : null;
+    byId('serverVersion').textContent = installed?.version ?? '—';
+    const image = getJson('info.dockerImageLatest');
+    byId('dockerImageLatest').textContent = image?.alias || image?.digest?.slice(0, 19) || '—';
+    byId('dockerImageLatest').title = image?.digest ?? '';
+    const versionDetails = [image?.updatedAt ? time(image.updatedAt).textContent : '',
+        image?.stableDiffers ? `${t('dockerStable')} · ${image.stableTag}` : '',
+        image?.error ? t('dockerHubUnavailable') : ''];
+    byId('dockerImageDetails').textContent = versionDetails.filter(Boolean).join(' · ');
     byId('save').replaceChildren(time(get('world.lastSuccessfulSave')));
     byId('restart').replaceChildren(time(get('info.lastRestart')));
     byId('poll').replaceChildren(time(get('info.lastPoll')));
@@ -122,6 +135,10 @@ function renderStatus() {
     const errors = ['info.lastError', 'info.configurationError', 'info.lastMumbleError'].map(get).filter(Boolean);
     byId('errors').hidden = !errors.length;
     byId('errors').replaceChildren(...errors.map(value => element('li', value)));
+}
+
+function getJson(id) {
+    try { return JSON.parse(get(id) || 'null'); } catch { return null; }
 }
 
 function eventCategory(type) {

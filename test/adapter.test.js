@@ -227,6 +227,9 @@ test('Mumbot distinguishes an unreachable port from rejected credentials', async
 
 test('adapter polls, writes target and own states, preserves manual names, and keeps raw HTML escaped', async t => {
     const store = new Map();
+    store.set('info.dockerImageLatest', JSON.stringify({
+        repository: 'lloesche/valheim-server', checkedAt: new Date().toISOString(),
+    }));
     const writes = [];
     const warnings = [];
     class MockAdapter extends EventEmitter {
@@ -250,6 +253,7 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     const snapshot = {
         id: 'a'.repeat(64), status: 'running', startedAt: old,
         entries: [
+            { ts: old, line: 'Valheim version: 1.0.2 (network version 42)' },
             { ts: old, line: 'Game server connected' },
             { ts: now, line: joined }, { ts: now, line: spawn },
             { ts: now, line: 'World save (5/5) done. Total time [612ms]' },
@@ -274,6 +278,7 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     await instance.initialize();
     clearTimeout(instance.pollTimer);
     assert.equal(store.get('info.gameReady'), true);
+    assert.equal(JSON.parse(store.get('info.serverVersion')).version, '1.0.2');
     assert.equal(store.get('info.joinCode'), '012345');
     assert.equal(instance.posting.next(), undefined);
     assert.equal(store.get(meta.native.saveState), now);
@@ -287,7 +292,7 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     const dashboard = JSON.parse(store.get('info.dashboard'));
     assert.deepEqual(dashboard.players.map(player => [player.id, player.name, player.observedName]),
         [[steamId, 'Freya', 'Klotz']]);
-    assert.deepEqual(dashboard.events.map(event => event.type), ['world.saved', 'player.joined', 'server.ready']);
+    assert.deepEqual(dashboard.events.map(event => event.type), ['world.saved', 'player.joined', 'server.ready', 'server.version']);
     assert.ok(dashboard.logs.some(entry => entry.line.includes('<script>')));
     assert.doesNotMatch(JSON.stringify(dashboard.logs), /SECRET/);
     assert.doesNotMatch(store.get('info.recentLogs'), /012345/);
@@ -315,6 +320,7 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     snapshot.entries.push({ ts: now, line: "supervisord: spawned: 'valheim-server' with pid 121" });
     await instance.poll();
     assert.equal(store.get('info.joinCode'), '');
+    assert.equal(store.get('info.serverVersion'), '');
     assert.equal(instance.posting.next(), undefined);
 
     snapshot.gameStatus = 'stopping';

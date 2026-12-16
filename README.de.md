@@ -80,9 +80,14 @@ POST_BACKUP_HOOK: 'test -e "@BACKUP_FILE@" && echo VALHEIM_IOBROKER_BACKUP_FINIS
 
 ## ioBroker-States und Ereignisse
 
+Die **Valheim**-Übersicht zeigt die Spielversion aus dem Startlog und den aktuellen Stand von `lloesche/valheim-server:latest` auf Docker Hub. Die Spielversion wird separat über SteamCMD aktualisiert. Liegt die Versionszeile beim ersten Abruf bereits außerhalb des verfügbaren Logs, erscheint die Spielversion nach dem nächsten protokollierten Start.
+
+Die Docker-Hub-Daten werden sechs Stunden zwischengespeichert. Die Übersicht zeigt, sofern verfügbar, den Build-Tag und ansonsten einen kurzen Digest. Bei einem Ausfall bleibt das letzte erfolgreiche Ergebnis sichtbar.
+
 | Unter `valheim.0` | Inhalt |
 |---|---|
 | `info.*` | Docker-Verbindung, Container- und Spielstatus, letzter Abruf, letzter Neustart und Fehler. |
+| `info.serverVersion`, `info.dockerImageLatest` | Erkannte Spielversion und Metadaten des Docker-Hub-Images als JSON. |
 | `info.joinCode`, `info.lastJoinCodeDescriptionError` | Aktueller Crossplay-Code und letzter Fehler beim Aktualisieren der Kanalbeschreibung. |
 | `events.lastEvent`, `events.recent` | Letztes Ereignis als JSON und Vorschau der Ereignisse. |
 | `players.observed`, `players.overview` | Erkannte Steam-ID-Zuordnungen und Spielerübersicht. |

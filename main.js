@@ -3,6 +3,7 @@
 const { randomUUID } = require('node:crypto');
 const { Adapter } = require('@iobroker/adapter-core');
 const { readDocker, LogCursor, normalizeTimestamp } = require('./lib/docker');
+const { startDockerHubMonitor } = require('./lib/dockerHub');
 const { EventReader } = require('./lib/events');
 const { renderMessage } = require('./lib/messageTemplates');
 const { Mumbot, PostingQueue, boundedSeconds, defaultChannel } = require('./lib/mumble');
@@ -52,6 +53,7 @@ class ValheimAdapter extends Adapter {
         this.on('message', message => void this.onAdminMessage(message));
         this.on('unload', callback => {
             this.controller.abort();
+            this.stopDockerHubMonitor?.();
             clearTimeout(this.pollTimer);
             clearTimeout(this.postTimer);
             callback();
@@ -87,6 +89,11 @@ class ValheimAdapter extends Adapter {
         }
         this.lastSave = (await this.getStateAsync('world.lastSuccessfulSave'))?.val || '';
         this.lastRestart = (await this.getStateAsync('info.lastRestart'))?.val || '';
+        try {
+            this.cachedServerVersion = JSON.parse((await this.getStateAsync('info.serverVersion'))?.val ?? 'null');
+        } catch {
+            this.cachedServerVersion = null;
+        }
         const previousJoinCode = (await this.getStateAsync('info.joinCode'))?.val;
         this.lastKnownJoinCode = typeof previousJoinCode === 'string' && /^\d{6}$/.test(previousJoinCode)
             ? previousJoinCode : '';
@@ -114,6 +121,7 @@ class ValheimAdapter extends Adapter {
         }
         await this.setStateAsync('info.configurationError', configErrors.join(' '), true);
         await this.setStateAsync('info.lastMumbleError', '', true);
+        this.stopDockerHubMonitor = startDockerHubMonitor(this, 'lloesche/valheim-server', this.controller.signal);
         await this.poll();
     }
 
@@ -170,6 +178,10 @@ class ValheimAdapter extends Adapter {
             const generation = `${snapshot.id}/${snapshot.startedAt}`;
             if (generation !== this.generation) {
                 this.reader.reset();
+                if (this.cachedServerVersion?.generation === generation) {
+                    this.reader.serverVersion = this.cachedServerVersion;
+                }
+                this.cachedServerVersion = undefined;
                 this.cursor = new LogCursor();
                 this.posting?.dropJoins();
                 this.generation = generation;
@@ -255,6 +267,8 @@ class ValheimAdapter extends Adapter {
                 this.setStateChangedAsync('info.containerRunning', snapshot.status === 'running', true),
                 this.setStateChangedAsync('info.gameReady', snapshot.status === 'running' && this.reader.ready, true),
                 this.setStateChangedAsync('info.joinCode', joinCode, true),
+                this.setStateChangedAsync('info.serverVersion', this.reader.serverVersion
+                    ? JSON.stringify({ ...this.reader.serverVersion, generation }) : '', true),
                 this.setStateChangedAsync('info.connection', true, true),
                 this.setStateChangedAsync('info.lastError', [...new Set(this.targetErrors)].join(' '), true),
             ]);

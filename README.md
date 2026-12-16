@@ -104,9 +104,14 @@ If you already use the hook, append the marker command. The event indicates that
 
 ## States and events
 
+The **Valheim** dashboard shows the game version from the startup log and the current `lloesche/valheim-server:latest` image from Docker Hub. The game is updated separately through SteamCMD. If the startup banner is outside the available log window on first use, the game version appears after the next logged startup.
+
+Docker Hub data is cached for six hours. The dashboard shows the build tag when available, otherwise a short digest, and keeps the last successful result during an outage.
+
 | Under `valheim.0` | What it contains |
 |---|---|
 | `info.*` | Docker connection and container status, game readiness, last poll and restart, log preview, and errors. |
+| `info.serverVersion`, `info.dockerImageLatest` | Observed game version and Docker Hub image metadata as JSON. |
 | `info.joinCode`, `info.lastJoinCodeDescriptionError` | Current crossplay code and the most recent error when updating the channel description. |
 | `events.lastEvent`, `events.recent` | Latest structured event and its recent-event preview. |
 | `players.observed`, `players.overview` | Observed Steam-ID mappings and the player overview. |

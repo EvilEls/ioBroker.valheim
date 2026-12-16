@@ -48,6 +48,7 @@ h1 { margin: 0; font-size: 30px; letter-spacing: -.035em; line-height: 1.15; }
 .status-grid div { min-width: 0; padding: 12px 14px; }
 dt { color: var(--muted); font-size: .86rem; font-weight: 600; }
 dd { margin: 5px 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.version-details { display: block; color: var(--muted); font-size: .79rem; overflow-wrap: anywhere; }
 .notice, .errors { margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; overflow-wrap: anywhere; }
 .notice { color: var(--amber); background: var(--amber-bg); }
 .errors { color: var(--red); background: var(--red-bg); padding-inline-start: 34px; }
