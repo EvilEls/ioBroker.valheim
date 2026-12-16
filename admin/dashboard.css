@@ -49,6 +49,22 @@ h1 { margin: 0; font-size: 30px; letter-spacing: -.035em; line-height: 1.15; }
 dt { color: var(--muted); font-size: .86rem; font-weight: 600; }
 dd { margin: 5px 0 0; font-weight: 650; overflow-wrap: anywhere; }
 .version-details { display: block; color: var(--muted); font-size: .79rem; overflow-wrap: anywhere; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.version-help { display: inline-block; margin-inline-start: 4px; }
+.version-help-button {
+    font: inherit; color: var(--blue); background: var(--blue-bg); border: 0; border-radius: 50%;
+    width: 1.4rem; height: 1.4rem; padding: 0; cursor: help;
+}
+.status-grid > div:has(.version-help) { position: relative; }
+.version-tooltip {
+    visibility: hidden; position: absolute; z-index: 1; inset: calc(100% - 6px) auto auto 9px;
+    width: min(230px, calc(100vw - 56px)); padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--surface); color: var(--ink); font-weight: 400; box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+}
+.version-help:hover .version-tooltip, .version-help:focus-within .version-tooltip { visibility: visible; }
+@media (min-width: 360px) {
+    .version-tooltip { width: min(230px, calc(100% - 18px)); }
+}
 .restart-button, .dialog-actions button {
     font: inherit; font-size: .85rem; font-weight: 650; color: var(--ink); background: var(--soft);
     border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; cursor: pointer;

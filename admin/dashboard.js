@@ -8,9 +8,14 @@ locale.dataset.theme = query.get('react') ?? (matchMedia('(prefers-color-scheme:
 
 const labels = {
     server: ['Game server', 'Spielserver'], lastSave: ['Last world save', 'Letzter Welt-Save'],
-    serverVersion: ['Valheim version', 'Valheim-Version'],
-    dockerHubUnavailable: ['Docker Hub unavailable', 'Docker Hub nicht erreichbar'],
-    dockerStable: ['Highest stable tag', 'Höchster stabiler Tag'],
+    serverVersion: ['Valheim server version', 'Valheim-Server-Version'],
+    versionHelpLabel: ['About server updates', 'Infos zu Server-Updates'],
+    versionHelp: [
+        'By default, the container checks for Valheim updates every 15 minutes while no players are connected. '
+            + 'It installs available updates and restarts the game server automatically.',
+        'Standardmäßig prüft der Container alle 15 Minuten auf Valheim-Updates, wenn niemand verbunden ist. '
+            + 'Verfügbare Updates installiert er automatisch und startet den Spielserver danach neu.',
+    ],
     lastRestart: ['Last restart', 'Letzter Neustart'], lastPoll: ['Last poll', 'Letzter Abruf'],
     restartServer: ['Restart server', 'Server neu starten'],
     cancel: ['Cancel', 'Abbrechen'],
@@ -65,7 +70,7 @@ const labels = {
 
 const stateIds = [
     'info.dashboard', 'info.connection', 'info.containerStatus', 'info.gameReady', 'info.lastPoll', 'info.joinCode',
-    'info.serverVersion', 'info.dockerImageLatest', 'info.restartStatus',
+    'info.serverVersion', 'info.restartStatus',
     'world.lastSuccessfulSave', 'info.lastRestart', 'info.lastError', 'info.configurationError', 'info.lastMumbleError',
 ].map(id => `${namespace}.${id}`);
 const trackedIds = new Set(stateIds);
@@ -142,13 +147,6 @@ function renderStatus() {
     restartStatus.dataset.tone = feedback === 'restartReady' ? 'green' : feedback && !restarting ? 'red' : '';
     const installed = status === 'running' ? getJson('info.serverVersion') : null;
     byId('serverVersion').textContent = installed?.version ?? '—';
-    const image = getJson('info.dockerImageLatest');
-    byId('dockerImageLatest').textContent = image?.alias || image?.digest?.slice(0, 19) || '—';
-    byId('dockerImageLatest').title = image?.digest ?? '';
-    const versionDetails = [image?.updatedAt ? time(image.updatedAt).textContent : '',
-        image?.stableDiffers ? `${t('dockerStable')} · ${image.stableTag}` : '',
-        image?.error ? t('dockerHubUnavailable') : ''];
-    byId('dockerImageDetails').textContent = versionDetails.filter(Boolean).join(' · ');
     byId('save').replaceChildren(time(get('world.lastSuccessfulSave')));
     byId('restart').replaceChildren(time(get('info.lastRestart')));
     byId('poll').replaceChildren(time(get('info.lastPoll')));
@@ -357,6 +355,9 @@ function submitRestart(event) {
 }
 
 byId('instance').textContent = namespace;
+document.querySelector('.version-help-button').addEventListener('keydown', event => {
+    if (event.key === 'Escape') event.currentTarget.blur();
+});
 byId('restartServer').addEventListener('click', () => {
     const detected = dashboard?.players?.filter(player => player.online).length;
     byId('onlinePlayers').textContent = detected === undefined ? '' : `${t('restartOnline')} · ${detected}`;

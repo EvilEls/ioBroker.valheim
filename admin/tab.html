@@ -24,8 +24,21 @@
                 <button type="button" class="restart-button" id="restartServer" data-label="restartServer" disabled>Restart server</button>
                 <small class="version-details restart-status" id="restartStatus" role="status" hidden></small>
             </div>
-            <div><dt data-label="serverVersion">Valheim version</dt><dd id="serverVersion"></dd></div>
-            <div><dt>Docker Hub · latest</dt><dd id="dockerImageLatest"></dd><small id="dockerImageDetails" class="version-details"></small></div>
+            <div>
+                <dt>
+                    <span data-label="serverVersion">Valheim server version</span>
+                    <span class="version-help">
+                        <button type="button" class="version-help-button" aria-describedby="serverVersionHelp">
+                            <span aria-hidden="true">?</span><span class="sr-only" data-label="versionHelpLabel">About server updates</span>
+                        </button>
+                        <span id="serverVersionHelp" class="version-tooltip" role="tooltip" data-label="versionHelp">
+                            By default, the container checks for Valheim updates every 15 minutes while no players are connected.
+                            It installs available updates and restarts the game server automatically.
+                        </span>
+                    </span>
+                </dt>
+                <dd id="serverVersion"></dd>
+            </div>
             <div><dt data-label="lastSave">Last world save</dt><dd id="save"></dd></div>
             <div><dt data-label="lastRestart">Last restart</dt><dd id="restart"></dd></div>
             <div><dt data-label="lastPoll">Last poll</dt><dd id="poll"></dd></div>
