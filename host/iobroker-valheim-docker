@@ -27,6 +27,9 @@ case "$1" in
     logs)
         exec /usr/bin/docker --host unix:///var/run/docker.sock logs --timestamps --tail 500 valheim 2>&1
         ;;
+    restart)
+        exec /usr/bin/docker --host unix:///var/run/docker.sock restart --timeout 120 valheim
+        ;;
     *)
         exit 64
         ;;

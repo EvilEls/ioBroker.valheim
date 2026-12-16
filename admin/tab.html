@@ -19,7 +19,11 @@
         <p id="notice" class="notice" role="status" hidden></p>
         <dl class="status-grid">
             <div><dt>Docker</dt><dd id="docker"></dd></div>
-            <div><dt data-label="server">Game server</dt><dd id="ready"></dd></div>
+            <div>
+                <dt data-label="server">Game server</dt><dd id="ready"></dd>
+                <button type="button" class="restart-button" id="restartServer" data-label="restartServer" disabled>Restart server</button>
+                <small class="version-details restart-status" id="restartStatus" role="status" hidden></small>
+            </div>
             <div><dt data-label="serverVersion">Valheim version</dt><dd id="serverVersion"></dd></div>
             <div><dt>Docker Hub · latest</dt><dd id="dockerImageLatest"></dd><small id="dockerImageDetails" class="version-details"></small></div>
             <div><dt data-label="lastSave">Last world save</dt><dd id="save"></dd></div>
@@ -53,6 +57,17 @@
             </div>
             <div id="entries"></div>
         </section>
+        <dialog id="restartDialog" aria-labelledby="restartTitle" aria-describedby="restartWarning onlinePlayers">
+            <form method="dialog" id="restartForm">
+                <h2 id="restartTitle" data-label="restartServer">Restart server</h2>
+                <p id="restartWarning" data-label="restartWarning">Valheim will briefly go offline and connected players will be disconnected.</p>
+                <p id="onlinePlayers"></p>
+                <div class="dialog-actions">
+                    <button value="cancel" data-label="cancel" autofocus>Cancel</button>
+                    <button value="restart" class="restart-button" data-label="restartServer">Restart server</button>
+                </div>
+            </form>
+        </dialog>
     </main>
 </body>
 </html>

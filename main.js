@@ -2,7 +2,7 @@
 
 const { randomUUID } = require('node:crypto');
 const { Adapter } = require('@iobroker/adapter-core');
-const { readDocker, LogCursor, normalizeTimestamp } = require('./lib/docker');
+const { readDocker, restartDocker, LogCursor, normalizeTimestamp } = require('./lib/docker');
 const { startDockerHubMonitor } = require('./lib/dockerHub');
 const { EventReader } = require('./lib/events');
 const { renderMessage } = require('./lib/messageTemplates');
@@ -121,6 +121,7 @@ class ValheimAdapter extends Adapter {
         }
         await this.setStateAsync('info.configurationError', configErrors.join(' '), true);
         await this.setStateAsync('info.lastMumbleError', '', true);
+        await this.setStateAsync('info.restartStatus', '', true);
         this.stopDockerHubMonitor = startDockerHubMonitor(this, 'lloesche/valheim-server', this.controller.signal);
         await this.poll();
     }
@@ -272,6 +273,7 @@ class ValheimAdapter extends Adapter {
                 this.setStateChangedAsync('info.connection', true, true),
                 this.setStateChangedAsync('info.lastError', [...new Set(this.targetErrors)].join(' '), true),
             ]);
+            await this.checkRestart(snapshot.status === 'running' && this.reader.ready && generation !== this.restartOperation?.generation);
             if (joinCode && joinCode !== this.lastKnownJoinCode) {
                 if (this.config.joinCodeInDescription !== true && (this.joinCodeInitialized || this.lastKnownJoinCode)) {
                     await this.enqueuePost({ type: 'server.join_code_changed', joinCode });
@@ -289,6 +291,7 @@ class ValheimAdapter extends Adapter {
                 this.containerStatus = 'unavailable';
                 this.posting?.dropJoinCode();
                 await Promise.allSettled([
+                    this.checkRestart(false),
                     this.setStateChangedAsync('info.connection', false, true),
                     this.setStateChangedAsync('info.gameReady', false, true),
                     this.setStateChangedAsync('info.joinCode', '', true),
@@ -300,9 +303,69 @@ class ValheimAdapter extends Adapter {
         } finally {
             this.polling = false;
             if (!this.controller.signal.aborted) {
-                this.pollTimer = setTimeout(() => void this.poll(), this.interval);
+                const delay = this.restartOperation ? Math.min(this.interval, 2000) : this.interval;
+                this.pollTimer = setTimeout(() => void this.poll(), delay);
                 this.schedulePost();
             }
+        }
+    }
+
+    requestRestart(message) {
+        if (!/^system\.adapter\.admin\.\d+$/.test(message.from ?? '') || message.message?.confirmed !== true) {
+            return { code: 'restartDenied' };
+        }
+        if (this.restartOperation) return { code: 'restartBusy' };
+        if (this.containerStatus !== 'running' || !this.generation || this.controller.signal.aborted) {
+            return { code: 'restartUnavailable' };
+        }
+        const operation = { generation: this.generation, deadline: Date.now() + 10 * 60 * 1000, commandPending: true };
+        this.restartOperation = operation;
+        if (!this.polling) {
+            clearTimeout(this.pollTimer);
+            this.pollTimer = setTimeout(() => void this.poll(), Math.min(this.interval, 2000));
+        }
+        void this.runRestart(operation).catch(error => {
+            if (!this.controller.signal.aborted) this.log.warn('Valheim restart status: ' + error.message);
+        });
+        return { code: 'accepted' };
+    }
+
+    async runRestart(operation) {
+        try {
+            await this.setStateAsync('info.restartStatus', 'restartSending', true);
+            if (this.controller.signal.aborted) return;
+            try {
+                await restartDocker(this.controller.signal);
+            } catch (error) {
+                if (this.controller.signal.aborted) return;
+                this.log.warn('Valheim restart: ' + error.message);
+                // Docker may have accepted the request before the CLI timed out.
+                if (!error.killed) {
+                    await this.finishRestart('restartFailed');
+                    return;
+                }
+            }
+            if (this.controller.signal.aborted) return;
+            await this.setStateAsync('info.restartStatus', 'restartWaiting', true);
+            operation.commandPending = false;
+        } catch (error) {
+            this.restartOperation = undefined;
+            throw error;
+        }
+    }
+
+    async checkRestart(ready) {
+        const operation = this.restartOperation;
+        if (!operation || operation.commandPending) return;
+        if (ready) await this.finishRestart('restartReady');
+        else if (Date.now() >= operation.deadline) await this.finishRestart('restartTimeout');
+    }
+
+    async finishRestart(status) {
+        try {
+            await this.setStateAsync('info.restartStatus', status, true);
+        } finally {
+            this.restartOperation = undefined;
         }
     }
 
@@ -383,6 +446,9 @@ class ValheimAdapter extends Adapter {
         let response;
         try {
             switch (message.command) {
+                case 'restartServer':
+                    response = this.requestRestart(message);
+                    break;
                 case 'mumbleDescriptionInstances': {
                     const states = await this.getForeignStatesAsync('system.adapter.mumble-server.*.alive');
                     response = runningInstances(states);

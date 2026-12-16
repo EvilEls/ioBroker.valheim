@@ -29,7 +29,11 @@ The **Docker logs** toolbar shows the current crossplay join code when Valheim h
 
 The helper can read status and logs for the fixed `valheim` container. The adapter writes states directly through ioBroker. If you previously used the standalone reader, stop it before using the same output states here.
 
-To update the adapter, reinstall from the GitHub URL in Admin. If your installed helper came from 0.1.0, update your checkout and repeat its `sudo install` command so the readiness check can read the Docker image's status marker. The sudoers rule still applies.
+### Restart Valheim from Admin
+
+Select **Restart server** in the game server card and confirm the restart. The dialog shows the players detected online. The dashboard waits for a new container start and then for game readiness. The current restart status is also available in `valheim.0.info.restartStatus`.
+
+On an existing installation, update your checkout and repeat both install steps for the helper and the sudoers entry from step 2. Reinstall the adapter from the GitHub URL in Admin. Check the restart permission without starting a restart using `sudo -u iobroker sudo -n -l /usr/local/libexec/iobroker-valheim-docker restart`.
 
 ## Configure
 

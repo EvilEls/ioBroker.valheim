@@ -23,7 +23,11 @@ Voraussetzungen sind Node.js ab 20, js-controller ab 6.0.11, Admin ab 8.3.11 und
 
 3. Öffne **Valheim** in der Admin-Seitenleiste. Die Reiter **Ereignisse**, **Docker-Logs** und **Spieler** sind durchsuchbar. In **Ereignisse** kannst du zusätzlich nach Kategorie filtern. Die Zeiten werden lokal angezeigt, beim Darüberfahren erscheint der UTC-Zeitstempel.
 
-Zum Aktualisieren installierst du den Adapter erneut über dieselbe GitHub-URL. Falls auf dem Host noch der Helfer aus Version 0.1.0 liegt, installiere auch dessen aktuelle Version. Sie liest zusätzlich die Statusdatei für die Spielbereitschaft.
+### Valheim über Admin neu starten
+
+Wähle in der Karte **Spielserver** die Schaltfläche **Server neu starten** und bestätige den Neustart. Der Dialog zeigt an, wie viele Spieler der Adapter als online erkannt hat. Die Übersicht wartet auf einen neuen Containerstart und anschließend auf die Spielbereitschaft. Der Status steht auch in `valheim.0.info.restartStatus`.
+
+Bei einer bestehenden Installation aktualisierst du den Checkout und installierst den Helfer und die sudoers-Regel wie in Schritt 2. Installiere den Adapter erneut über dieselbe GitHub-URL in Admin. Mit `sudo -u iobroker sudo -n -l /usr/local/libexec/iobroker-valheim-docker restart` prüfst du die Berechtigung, ohne einen Neustart auszulösen.
 
 ## Konfiguration
 

@@ -49,6 +49,22 @@ h1 { margin: 0; font-size: 30px; letter-spacing: -.035em; line-height: 1.15; }
 dt { color: var(--muted); font-size: .86rem; font-weight: 600; }
 dd { margin: 5px 0 0; font-weight: 650; overflow-wrap: anywhere; }
 .version-details { display: block; color: var(--muted); font-size: .79rem; overflow-wrap: anywhere; }
+.restart-button, .dialog-actions button {
+    font: inherit; font-size: .85rem; font-weight: 650; color: var(--ink); background: var(--soft);
+    border: 1px solid var(--line); border-radius: 7px; padding: 5px 9px; cursor: pointer;
+}
+.status-grid .restart-button, .restart-status { margin-top: 6px; }
+.restart-button:disabled { opacity: .6; cursor: default; }
+.restart-status[data-tone="green"] { color: var(--green); }
+.restart-status[data-tone="red"] { color: var(--red); }
+dialog {
+    width: min(440px, calc(100% - 32px)); padding: 20px; border: 1px solid var(--line); border-radius: 12px;
+    color: var(--ink); background: var(--surface);
+}
+dialog::backdrop { background: rgb(0 0 0 / 45%); }
+dialog h2 { margin: 0; font-size: 1.2rem; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.dialog-actions .restart-button { color: var(--red); background: var(--red-bg); }
 .notice, .errors { margin: 0 0 16px; padding: 10px 14px; border-radius: 8px; overflow-wrap: anywhere; }
 .notice { color: var(--amber); background: var(--amber-bg); }
 .errors { color: var(--red); background: var(--red-bg); padding-inline-start: 34px; }

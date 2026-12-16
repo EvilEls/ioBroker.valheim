@@ -1,7 +1,7 @@
 {
   "common": {
     "name": "valheim",
-    "version": "0.1.10",
+    "version": "0.1.11",
     "titleLang": {
       "en": "Valheim",
       "de": "Valheim"
@@ -287,6 +287,22 @@
         "name": {
           "en": "Last detected restart (UTC)",
           "de": "Letzter erkannter Neustart (UTC)"
+        },
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.restartStatus",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Admin restart status",
+          "de": "Status des Admin-Neustarts"
         },
         "type": "string",
         "role": "text",

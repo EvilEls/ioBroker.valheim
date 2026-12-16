@@ -263,13 +263,24 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     };
     const originalLoad = Module._load;
     const originalRead = docker.readDocker;
+    const originalRestart = docker.restartDocker;
+    let restartCalls = 0;
+    let completeRestart;
     docker.readDocker = async () => snapshot;
+    docker.restartDocker = () => {
+        restartCalls++;
+        return new Promise((resolve, reject) => { completeRestart = { resolve, reject }; });
+    };
     Module._load = function (request, ...rest) {
         return request === '@iobroker/adapter-core' ? { Adapter: MockAdapter } : originalLoad.call(this, request, ...rest);
     };
     let instance;
     try { instance = require('../main')(); }
-    finally { Module._load = originalLoad; docker.readDocker = originalRead; }
+    finally {
+        Module._load = originalLoad;
+        docker.readDocker = originalRead;
+        docker.restartDocker = originalRestart;
+    }
     t.after(() => instance.emit('unload', () => {}));
 
     const notifications = [];
@@ -401,4 +412,35 @@ test('adapter polls, writes target and own states, preserves manual names, and k
     assert.match(response.error, /Kanal auswählen/);
     await admin('testPost', formPayload({ defaultChannel: '7', manualChannel: '"1"' }));
     assert.match(response.error, /Ungültige Mumble-Kanal-ID/);
+
+    const restart = async (from, confirmed) => {
+        await instance.onAdminMessage({
+            command: 'restartServer', message: { confirmed }, from, callback: data => { response = data; },
+        });
+        return response.code;
+    };
+    const adminInstance = 'system.adapter.admin.0';
+    assert.equal(await restart('system.adapter.javascript.0', true), 'restartDenied');
+    assert.equal(await restart(adminInstance, false), 'restartDenied');
+    assert.equal(restartCalls, 0);
+    assert.equal(await restart(adminInstance, true), 'accepted');
+    assert.equal(store.get('info.restartStatus'), 'restartSending');
+    assert.equal(await restart(adminInstance, true), 'restartBusy');
+    assert.equal(restartCalls, 1);
+    completeRestart.resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    await instance.poll();
+    assert.equal(store.get('info.restartStatus'), 'restartWaiting');
+    snapshot.startedAt = now;
+    snapshot.gameStatus = 'starting';
+    await instance.poll();
+    assert.equal(store.get('info.restartStatus'), 'restartWaiting');
+    snapshot.gameStatus = 'running';
+    await instance.poll();
+    assert.equal(store.get('info.restartStatus'), 'restartReady');
+
+    assert.equal(await restart(adminInstance, true), 'accepted');
+    completeRestart.reject(new Error('sudo denied'));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(store.get('info.restartStatus'), 'restartFailed');
 });

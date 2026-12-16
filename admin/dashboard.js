@@ -12,6 +12,22 @@ const labels = {
     dockerHubUnavailable: ['Docker Hub unavailable', 'Docker Hub nicht erreichbar'],
     dockerStable: ['Highest stable tag', 'Höchster stabiler Tag'],
     lastRestart: ['Last restart', 'Letzter Neustart'], lastPoll: ['Last poll', 'Letzter Abruf'],
+    restartServer: ['Restart server', 'Server neu starten'],
+    cancel: ['Cancel', 'Abbrechen'],
+    restartWarning: ['Valheim will briefly go offline and connected players will be disconnected.',
+        'Valheim ist kurz offline und verbundene Spieler werden getrennt.'],
+    restartOnline: ['Players currently detected online', 'Derzeit als online erkannte Spieler'],
+    restartSending: ['Restarting container…', 'Container startet neu …'],
+    restartWaiting: ['Waiting for Valheim to be ready…', 'Warte auf die Spielbereitschaft …'],
+    restartReady: ['Ready after restart', 'Nach Neustart spielbereit'],
+    restartTimeout: ['Valheim did not report readiness within 10 minutes.', 'Valheim hat innerhalb von 10 Minuten keine Spielbereitschaft gemeldet.'],
+    restartFailed: ['Restart failed. Check the Docker helper, sudoers and adapter log.',
+        'Neustart fehlgeschlagen. Prüfe Docker-Helper, sudoers und Adapter-Log.'],
+    restartDenied: ['The restart request was denied.', 'Die Neustart-Anfrage wurde abgelehnt.'],
+    restartBusy: ['A restart is already in progress.', 'Ein Neustart läuft bereits.'],
+    restartUnavailable: ['The Valheim container is currently unavailable.', 'Der Valheim-Container ist derzeit nicht erreichbar.'],
+    restartNoReply: ['No reply from the adapter. Check the status before trying again.',
+        'Keine Antwort vom Adapter. Prüfe vor einem weiteren Versuch den Status.'],
     events: ['Events', 'Ereignisse'], logs: ['Docker logs', 'Docker-Logs'], players: ['Players', 'Spieler'],
     search: ['Search', 'Suche'], category: ['Category', 'Kategorie'], all: ['All events', 'Alle Ereignisse'],
     joinCode: ['Crossplay join code', 'Crossplay-Joincode'], noJoinCode: ['Unavailable', 'Kein Code verfügbar'],
@@ -49,7 +65,7 @@ const labels = {
 
 const stateIds = [
     'info.dashboard', 'info.connection', 'info.containerStatus', 'info.gameReady', 'info.lastPoll', 'info.joinCode',
-    'info.serverVersion', 'info.dockerImageLatest',
+    'info.serverVersion', 'info.dockerImageLatest', 'info.restartStatus',
     'world.lastSuccessfulSave', 'info.lastRestart', 'info.lastError', 'info.configurationError', 'info.lastMumbleError',
 ].map(id => `${namespace}.${id}`);
 const trackedIds = new Set(stateIds);
@@ -63,6 +79,9 @@ let dashboard;
 let connection = 'loading';
 let renderPending = false;
 let entriesDirty = true;
+let socket;
+let restartPending = false;
+let restartFeedback = '';
 
 function t(key) {
     return Object.hasOwn(labels, key) ? labels[key][language === 'de' ? 1 : 0] : key;
@@ -109,8 +128,18 @@ function renderStatus() {
     byId('connection').textContent = t(connection);
     byId('docker').replaceChildren(pill(status ? t(status) : '—',
         status === 'running' ? 'green' : status === 'unavailable' ? 'red' : ''));
-    byId('ready').replaceChildren(pill(ready === true ? t('ready') : ready === false ? t('unconfirmed') : '—',
-        ready === true ? 'green' : ready === false ? 'amber' : ''));
+    const operation = get('info.restartStatus');
+    const restarting = restartPending || ['restartSending', 'restartWaiting'].includes(operation);
+    byId('ready').replaceChildren(pill(restarting ? t('restarting')
+        : ready === true ? t('ready') : ready === false ? t('unconfirmed') : '—',
+    restarting ? 'amber' : ready === true ? 'green' : ready === false ? 'amber' : ''));
+    byId('restartServer').disabled = restarting || connection !== 'connected' || get('info.connection') !== true
+        || status !== 'running';
+    const restartStatus = byId('restartStatus');
+    const feedback = operation === 'restartSending' || operation === 'restartWaiting' ? operation : restartFeedback || operation;
+    restartStatus.textContent = feedback ? t(feedback) : '';
+    restartStatus.hidden = !feedback;
+    restartStatus.dataset.tone = feedback === 'restartReady' ? 'green' : feedback && !restarting ? 'red' : '';
     const installed = status === 'running' ? getJson('info.serverVersion') : null;
     byId('serverVersion').textContent = installed?.version ?? '—';
     const image = getJson('info.dockerImageLatest');
@@ -249,6 +278,7 @@ function updateState(id, state) {
     if (state && (previous?.ts ?? 0) > (state.ts ?? 0)) return;
     states.set(id, state);
     if (previous?.val === state?.val) return;
+    if (id === `${namespace}.info.restartStatus`) restartFeedback = '';
     if (id === `${namespace}.info.dashboard`) {
         try {
             dashboard = JSON.parse(state?.val ?? 'null');
@@ -265,7 +295,7 @@ function connect() {
     const socketClient = globalThis.io || globalThis.iob;
     if (!socketClient?.connect) return setConnection('readError');
     const base = new URL('../../', location.href);
-    const socket = socketClient.connect(location.origin + (globalThis.socketPath || ''), {
+    socket = socketClient.connect(location.origin + (globalThis.socketPath || ''), {
         path: base.pathname + 'socket.io', query: 'ws=true', name: namespace, timeout: 5000,
     });
     let generation = 0;
@@ -302,7 +332,37 @@ function connect() {
     timeout = setTimeout(() => setConnection('readError'), 8000);
 }
 
+function submitRestart(event) {
+    if (event.submitter?.value !== 'restart') return;
+    event.preventDefault();
+    byId('restartDialog').close();
+    if (!socket || byId('restartServer').disabled) return;
+    restartPending = true;
+    restartFeedback = '';
+    scheduleRender();
+    let completed = false;
+    const finish = response => {
+        if (completed) return;
+        completed = true;
+        clearTimeout(timeout);
+        restartPending = false;
+        if (response?.code !== 'accepted') {
+            const errors = ['restartBusy', 'restartDenied', 'restartUnavailable'];
+            restartFeedback = errors.includes(response?.code) ? response.code : 'restartNoReply';
+        }
+        scheduleRender();
+    };
+    const timeout = setTimeout(finish, 8000);
+    socket.emit('sendTo', namespace, 'restartServer', { confirmed: true }, finish);
+}
+
 byId('instance').textContent = namespace;
+byId('restartServer').addEventListener('click', () => {
+    const detected = dashboard?.players?.filter(player => player.online).length;
+    byId('onlinePlayers').textContent = detected === undefined ? '' : `${t('restartOnline')} · ${detected}`;
+    byId('restartDialog').showModal();
+});
+byId('restartForm').addEventListener('submit', submitRestart);
 byId('views').addEventListener('click', event => {
     const button = event.target.closest('button[data-view]');
     if (button) activate(button);
